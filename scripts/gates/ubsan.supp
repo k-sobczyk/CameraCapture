@@ -1,0 +1,7 @@
+# Known undefined behaviour, each with its own ticket. Delete the line together with the fix.
+# Nothing may be added here without the repository owner's approval.
+
+# Ticket: BMP writer stores to misaligned addresses (src/ccap_utils.cpp).
+alignment:src/ccap_utils.cpp
+# Ticket: third-party stb_image_write (PNG/JPG output of the CLI).
+shift-base:stb_image_write.h

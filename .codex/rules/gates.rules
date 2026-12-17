@@ -1,0 +1,37 @@
+# Which commands Codex may run outside its sandbox. The strictest matching rule wins.
+# Branch protection on GitHub stops a direct push to main, whatever the command looks like.
+
+# The path from a ticket to a pull request. These need .git or the network, which the sandbox blocks.
+prefix_rule(pattern = ["make", ["install", "githooks"]], decision = "allow")
+prefix_rule(pattern = ["git", ["add", "commit", "fetch", "switch"]], decision = "allow")
+prefix_rule(
+    pattern = ["git", "push", "-u", "origin"],
+    decision = "allow",
+    match = ["git push -u origin fix/CAM-12-buffers"],
+    not_match = ["git push origin main"],
+)
+prefix_rule(pattern = ["gh", "pr", ["create", "ready", "view", "checks"]], decision = "allow")
+prefix_rule(pattern = ["gh", "run", "view"], decision = "allow")
+
+# Decisions that belong to the repository owner.
+prefix_rule(
+    pattern = ["git", "push", "-u", "origin", ["main", "master"]],
+    decision = "forbidden",
+    justification = "Nobody pushes to main directly. Create a branch and open a pull request.",
+)
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f"]],
+    decision = "forbidden",
+    justification = "Force push is not allowed. Add a new commit instead.",
+)
+prefix_rule(
+    pattern = ["git", "commit", "--no-verify"],
+    decision = "forbidden",
+    justification = "--no-verify skips the gates. Fix what the hook reports.",
+)
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "forbidden",
+    justification = "Merging is the repository owner's decision.",
+)
+prefix_rule(pattern = ["gh", "repo", "delete"], decision = "forbidden", justification = "Never.")

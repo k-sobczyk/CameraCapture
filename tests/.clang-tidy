@@ -1,0 +1,9 @@
+# Tests may be simpler than production code, and the deep analyzer is slow on GoogleTest macros.
+InheritParentConfig: true
+Checks: >
+  -clang-analyzer-*,
+  -performance-*,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-narrowing-conversions,
+  -bugprone-unchecked-optional-access,
+  -readability-function-cognitive-complexity

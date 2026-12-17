@@ -1,0 +1,56 @@
+name: Gates
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A new push to the same branch cancels the previous run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: lint, command: make lint }
+          - { name: tests (Clang), command: make test PRESET=clang }
+          - { name: sanitizers, command: make asan }
+          - { name: tests and coverage, command: make testcov }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # the gates compare the change with main
+
+      - name: Install tools
+        run: make install
+
+      - name: ${{ matrix.command }}
+        run: ${{ matrix.command }}
+
+      - name: Keep the coverage report
+        if: ${{ !cancelled() && matrix.name == 'tests and coverage' }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: coverage
+          path: build/cov/html
+          if-no-files-found: ignore
+
+  # The only check that the ruleset on `main` requires, so jobs above can change freely.
+  gate:
+    name: gate
+    if: always()
+    needs: check
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.check.result }}" = success
