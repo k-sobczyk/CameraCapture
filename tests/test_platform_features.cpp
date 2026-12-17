@@ -42,21 +42,6 @@ TEST_F(PlatformFeaturesTest, AVX2_Detection_Consistency) {
     EXPECT_EQ(first_call, second_call) << "hasAVX2() should return consistent results";
 }
 
-TEST_F(PlatformFeaturesTest, AppleAccelerate_Hardware_Detection) {
-    // Test that hasAppleAccelerate() doesn't crash and returns consistent results
-    EXPECT_NO_THROW({
-        bool apple_support = ccap::hasAppleAccelerate();
-        std::cout << "[INFO] Apple Accelerate support: " << (apple_support ? "YES" : "NO") << std::endl;
-    });
-}
-
-TEST_F(PlatformFeaturesTest, AppleAccelerate_Detection_Consistency) {
-    bool first_call = ccap::hasAppleAccelerate();
-    bool second_call = ccap::hasAppleAccelerate();
-
-    EXPECT_EQ(first_call, second_call) << "hasAppleAccelerate() should return consistent results";
-}
-
 // ============ Backend Management Tests ============
 
 TEST_F(PlatformFeaturesTest, Backend_Setting_And_Getting) {
@@ -75,15 +60,6 @@ TEST_F(PlatformFeaturesTest, Backend_Setting_And_Getting) {
         current_backend = ccap::getConvertBackend();
         EXPECT_EQ(current_backend, ccap::ConvertBackend::AVX2) << "Backend should be AVX2";
     }
-
-    // Test Apple Accelerate backend if supported
-    if (ccap::hasAppleAccelerate()) {
-        success = ccap::setConvertBackend(ccap::ConvertBackend::AppleAccelerate);
-        EXPECT_TRUE(success) << "Apple Accelerate backend should be settable when supported";
-
-        current_backend = ccap::getConvertBackend();
-        EXPECT_EQ(current_backend, ccap::ConvertBackend::AppleAccelerate) << "Backend should be Apple Accelerate";
-    }
 }
 
 TEST_F(PlatformFeaturesTest, Backend_Enable_Disable_Functions) {
@@ -99,21 +75,6 @@ TEST_F(PlatformFeaturesTest, Backend_Enable_Disable_Functions) {
         result = ccap::enableAVX2(true);
         if (ccap::hasAVX2()) {
             EXPECT_TRUE(ccap::canUseAVX2()) << "AVX2 should be enabled";
-        }
-    }
-
-    // Test Apple Accelerate enable/disable
-    if (ccap::hasAppleAccelerate()) {
-        bool original_apple_state = ccap::canUseAppleAccelerate();
-
-        // Disable Apple Accelerate
-        bool result = ccap::enableAppleAccelerate(false);
-        EXPECT_FALSE(ccap::canUseAppleAccelerate()) << "Apple Accelerate should be disabled";
-
-        // Re-enable Apple Accelerate
-        result = ccap::enableAppleAccelerate(true);
-        if (ccap::hasAppleAccelerate()) {
-            EXPECT_TRUE(ccap::canUseAppleAccelerate()) << "Apple Accelerate should be enabled";
         }
     }
 }

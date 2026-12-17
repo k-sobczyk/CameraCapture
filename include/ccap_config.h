@@ -51,14 +51,7 @@
 
 /* ========== Platform Detection ========== */
 
-#if __APPLE__
-#include <TargetConditionals.h>
-#if (defined(TARGET_OS_IOS) && TARGET_OS_IOS) || (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE)
-#define CCAP_IOS 1
-#else
-#define CCAP_MACOS 1
-#endif
-#elif defined(__ANDROID__)
+#if defined(__ANDROID__)
 #define CCAP_ANDROID 1
 #elif defined(_WIN32)
 #define CCAP_WINDOWS 1
@@ -67,7 +60,7 @@
 #endif
 #endif
 
-#if !defined(CCAP_IOS) && !defined(CCAP_ANDROID)
+#if !defined(CCAP_ANDROID)
 #define CCAP_DESKTOP 1
 #endif
 

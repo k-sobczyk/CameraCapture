@@ -66,11 +66,7 @@ bool ProviderImp::set(PropertyName prop, double value) {
         if ((format & kPixelFormatYUVColorBit) &&
             m_frameProp.cameraPixelFormat == PixelFormat::Unknown) { /// If the output is in YUV format and InternalFormat is not set, then
                                                                      /// Internal is automatically set to the appropriate YUV format
-#ifdef __APPLE__
-            m_frameProp.cameraPixelFormat = PixelFormat::NV12f;
-#else
             m_frameProp.cameraPixelFormat = PixelFormat::NV12;
-#endif
         }
         m_frameProp.outputPixelFormat = static_cast<PixelFormat>(format);
     } break;

@@ -509,6 +509,9 @@ std::string getCLIPath() {
 
 // Check if camera device is available
 bool hasCameraDevice() {
+#ifdef CCAP_TEST_FAKE_CLI_PATH
+    return true; // Device tests run the CLI against a fake camera
+#endif
     static bool checked = false;
     static bool hasDevice = false;
     
@@ -616,9 +619,11 @@ protected:
         if (!fs::exists(cliPath)) {
             GTEST_SKIP() << "ccap CLI executable not found at: " << cliPath;
         }
-        
+
         // Create temporary output directory
-        testOutputDir = fs::temp_directory_path() / "ccap_cli_test";
+        // One directory per test, so tests can run in parallel
+        const auto* testInfo = ::testing::UnitTest::GetInstance()->current_test_info();
+        testOutputDir = fs::temp_directory_path() / (std::string("ccap_cli_test_") + testInfo->name());
         fs::create_directories(testOutputDir);
     }
     
@@ -652,12 +657,15 @@ protected:
     }
 };
 
-// Test fixture for device-dependent tests (requires camera)
+// Test fixture for device-dependent tests (fake camera on Linux, real camera elsewhere)
 class CCAPCLIDeviceTest : public CCAPCLITest {
 protected:
     void SetUp() override {
         CCAPCLITest::SetUp();
-        
+#ifdef CCAP_TEST_FAKE_CLI_PATH
+        cliPath = CCAP_TEST_FAKE_CLI_PATH;
+#endif
+
         if (!hasCameraDevice()) {
             GTEST_SKIP() << "No camera device available, skipping device-dependent tests";
         }
@@ -1113,6 +1121,18 @@ TEST_F(CCAPCLITest, ConvertNV12ToImage_Green) {
 
 #if defined(CCAP_ENABLE_FILE_PLAYBACK)
 
+// CCAP_ENABLE_FILE_PLAYBACK is also defined on Linux, where playback is not implemented
+constexpr bool isFilePlaybackSupported() {
+#if defined(_WIN32)
+    return true;
+#else
+    return false;
+#endif
+}
+
+#define SKIP_WITHOUT_FILE_PLAYBACK() \
+    if (!isFilePlaybackSupported()) GTEST_SKIP() << "Video file playback is not supported on this platform"
+
 // Helper to get test video path (from built-in tests/test-data directory)
 std::string getTestVideoPath() {
     // Test video is in tests/test-data directory (built-in test resource)
@@ -1136,6 +1156,8 @@ std::string getTestVideoPath() {
 }
 
 TEST_F(CCAPCLITest, VideoPlayback_CaptureFrames) {
+    SKIP_WITHOUT_FILE_PLAYBACK();
+
     std::string videoPath = getTestVideoPath();
     if (videoPath.empty()) {
         GTEST_SKIP() << "Test video not available";
@@ -1164,6 +1186,8 @@ TEST_F(CCAPCLITest, VideoPlayback_CaptureFrames) {
 }
 
 TEST_F(CCAPCLITest, VideoPlayback_LimitedCapture) {
+    SKIP_WITHOUT_FILE_PLAYBACK();
+
     std::string videoPath = getTestVideoPath();
     if (videoPath.empty()) {
         GTEST_SKIP() << "Test video not available";
@@ -1187,6 +1211,8 @@ TEST_F(CCAPCLITest, VideoPlayback_LimitedCapture) {
 }
 
 TEST_F(CCAPCLITest, VideoPlayback_InvalidFile) {
+    SKIP_WITHOUT_FILE_PLAYBACK();
+
     std::string invalidPath = testOutputDir.string() + "/nonexistent.mp4";
     
     std::string cmd = "--video \"" + invalidPath + "\" -c 1 -o " + testOutputDir.string();
@@ -1199,6 +1225,8 @@ TEST_F(CCAPCLITest, VideoPlayback_InvalidFile) {
 }
 
 TEST_F(CCAPCLITest, VideoInfoJson) {
+    SKIP_WITHOUT_FILE_PLAYBACK();
+
     std::string videoPath = getTestVideoPath();
     if (videoPath.empty()) {
         GTEST_SKIP() << "Test video not available";
@@ -1222,6 +1250,8 @@ TEST_F(CCAPCLITest, VideoInfoJson) {
 }
 
 TEST_F(CCAPCLITest, VideoPlayback_WithPixelFormat) {
+    SKIP_WITHOUT_FILE_PLAYBACK();
+
     std::string videoPath = getTestVideoPath();
     if (videoPath.empty()) {
         GTEST_SKIP() << "Test video not available";
@@ -1246,6 +1276,8 @@ TEST_F(CCAPCLITest, VideoPlayback_WithPixelFormat) {
 
 #ifdef CCAP_CLI_WITH_STB_IMAGE
 TEST_F(CCAPCLITest, VideoPlayback_JPEGOutput) {
+    SKIP_WITHOUT_FILE_PLAYBACK();
+
     std::string videoPath = getTestVideoPath();
     if (videoPath.empty()) {
         GTEST_SKIP() << "Test video not available";
@@ -1274,6 +1306,8 @@ TEST_F(CCAPCLITest, VideoPlayback_JPEGOutput) {
 // Test new -i/--input parameter with video file
 #if defined(CCAP_ENABLE_FILE_PLAYBACK)
 TEST_F(CCAPCLITest, InputParameter_VideoFile) {
+    SKIP_WITHOUT_FILE_PLAYBACK();
+
     std::string videoPath = getTestVideoPath();
     if (videoPath.empty()) {
         GTEST_SKIP() << "Test video not available";
@@ -1636,6 +1670,8 @@ TEST_F(CCAPCLITest, SaveWithoutOutput) {
 // Test video info printing (just -i without other actions)
 #if defined(CCAP_ENABLE_FILE_PLAYBACK)
 TEST_F(CCAPCLITest, VideoInfoPrinting) {
+    SKIP_WITHOUT_FILE_PLAYBACK();
+
     std::string videoPath = getTestVideoPath();
     if (videoPath.empty()) {
         GTEST_SKIP() << "Test video not available";
@@ -1903,6 +1939,8 @@ static void testFrameOrientationForFormat(const std::string& cliPath,
 
 // Test frame orientation correctness for BMP format
 TEST_F(CCAPCLITest, FrameOrientationMatchesFFmpeg_BMP) {
+    SKIP_WITHOUT_FILE_PLAYBACK();
+
     if (!isFFmpegAvailable()) {
         GTEST_SKIP() << "ffmpeg not found in system PATH";
     }
@@ -1917,6 +1955,8 @@ TEST_F(CCAPCLITest, FrameOrientationMatchesFFmpeg_BMP) {
 
 // Test frame orientation correctness for PNG format
 TEST_F(CCAPCLITest, FrameOrientationMatchesFFmpeg_PNG) {
+    SKIP_WITHOUT_FILE_PLAYBACK();
+
     if (!isFFmpegAvailable()) {
         GTEST_SKIP() << "ffmpeg not found in system PATH";
     }
@@ -1931,6 +1971,8 @@ TEST_F(CCAPCLITest, FrameOrientationMatchesFFmpeg_PNG) {
 
 // Test frame orientation correctness for JPG format
 TEST_F(CCAPCLITest, FrameOrientationMatchesFFmpeg_JPG) {
+    SKIP_WITHOUT_FILE_PLAYBACK();
+
     if (!isFFmpegAvailable()) {
         GTEST_SKIP() << "ffmpeg not found in system PATH";
     }

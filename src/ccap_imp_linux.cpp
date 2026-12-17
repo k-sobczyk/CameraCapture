@@ -19,10 +19,7 @@
 #include <cmath>
 #include <cstring>
 #include <deque>
-#include <dirent.h>
-#include <filesystem>
-#include <fstream>
-#include <sys/stat.h>
+#include <utility>
 
 namespace ccap {
 
@@ -39,7 +36,8 @@ const std::vector<ProviderV4L2::V4L2Format> ProviderV4L2::s_supportedV4L2Formats
     { V4L2_PIX_FMT_MJPEG, PixelFormat::Unknown, "MJPEG" },
 };
 
-ProviderV4L2::ProviderV4L2() {
+ProviderV4L2::ProviderV4L2(std::shared_ptr<V4L2Io> io) :
+    m_io(std::move(io)) {
     CCAP_LOG_V("ccap: ProviderV4L2 created\n");
     m_lifeHolder = std::make_shared<int>(1); // Keep the provider alive while frames are being processed
 }
@@ -60,19 +58,15 @@ std::vector<std::string> ProviderV4L2::findDeviceNames() {
     std::vector<std::string> deviceNames;
 
     // Scan /dev/video* devices
-    for (const auto& entry : std::filesystem::directory_iterator("/dev")) {
-        const std::string filename = entry.path().filename().string();
-        if (filename.find("video") == 0) {
-            std::string devicePath = entry.path().string();
-            if (isVideoDevice(devicePath)) {
-                std::string description = getDeviceDescription(devicePath);
-                if (!description.empty()) {
-                    deviceNames.push_back(std::move(description));
-                } else {
-                    deviceNames.push_back(devicePath);
-                }
-                CCAP_LOG_I("ccap: Found video device: %s -> %s\n", devicePath.c_str(), deviceNames.back().c_str());
+    for (const auto& devicePath : m_io->listVideoNodes()) {
+        if (isVideoDevice(devicePath)) {
+            std::string description = getDeviceDescription(devicePath);
+            if (!description.empty()) {
+                deviceNames.push_back(std::move(description));
+            } else {
+                deviceNames.push_back(devicePath);
             }
+            CCAP_LOG_I("ccap: Found video device: %s -> %s\n", devicePath.c_str(), deviceNames.back().c_str());
         }
     }
 
@@ -89,10 +83,9 @@ bool ProviderV4L2::open(std::string_view deviceName) {
     if (deviceName.empty()) {
         // Pick the first valid /dev/video* deterministically
         std::vector<std::string> candidates;
-        for (const auto& entry : std::filesystem::directory_iterator("/dev")) {
-            const std::string filename = entry.path().filename().string();
-            if (filename.rfind("video", 0) == 0 && isVideoDevice(entry.path().string())) {
-                candidates.emplace_back(entry.path().string());
+        for (const auto& devicePath : m_io->listVideoNodes()) {
+            if (isVideoDevice(devicePath)) {
+                candidates.emplace_back(devicePath);
             }
         }
         std::sort(candidates.begin(), candidates.end()); // ensures video0 < video1 < ...
@@ -107,16 +100,12 @@ bool ProviderV4L2::open(std::string_view deviceName) {
         m_deviceName = deviceName;
         // Try to find device path by name
         bool found = false;
-        for (const auto& entry : std::filesystem::directory_iterator("/dev")) {
-            const std::string filename = entry.path().filename().string();
-            if (filename.find("video") == 0) {
-                std::string devicePath = entry.path().string();
-                std::string description = getDeviceDescription(devicePath);
-                if (description == deviceName || devicePath == deviceName) {
-                    m_devicePath = devicePath;
-                    found = true;
-                    break;
-                }
+        for (const auto& devicePath : m_io->listVideoNodes()) {
+            std::string description = getDeviceDescription(devicePath);
+            if (description == deviceName || devicePath == deviceName) {
+                m_devicePath = devicePath;
+                found = true;
+                break;
             }
         }
         if (!found) {
@@ -126,14 +115,14 @@ bool ProviderV4L2::open(std::string_view deviceName) {
     }
 
     // Open device
-    m_fd = ::open(m_devicePath.c_str(), O_RDWR | O_NONBLOCK);
+    m_fd = m_io->open(m_devicePath.c_str(), O_RDWR | O_NONBLOCK);
     if (m_fd < 0) {
         reportError(ErrorCode::DeviceOpenFailed, "Failed to open device " + m_devicePath + ": " + strerror(errno));
         return false;
     }
 
     if (!setupDevice()) {
-        ::close(m_fd);
+        m_io->close(m_fd);
         m_fd = -1;
         reportError(ErrorCode::DeviceOpenFailed, "Failed to setup device " + m_devicePath);
         return false;
@@ -174,7 +163,7 @@ void ProviderV4L2::close() {
     }
 
     if (m_fd >= 0) {
-        ::close(m_fd);
+        m_io->close(m_fd);
         m_fd = -1;
     }
 
@@ -254,7 +243,7 @@ bool ProviderV4L2::setupDevice() {
 }
 
 bool ProviderV4L2::queryCapabilities() {
-    if (ioctl(m_fd, VIDIOC_QUERYCAP, &m_caps) < 0) {
+    if (m_io->ioctl(m_fd, VIDIOC_QUERYCAP, &m_caps) < 0) {
         reportError(ErrorCode::DeviceOpenFailed, "Query device capabilities failed: " + std::string(strerror(errno)));
         return false;
     }
@@ -279,7 +268,7 @@ bool ProviderV4L2::enumerateFormats() {
     struct v4l2_fmtdesc fmt = {};
     fmt.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
 
-    for (fmt.index = 0; ioctl(m_fd, VIDIOC_ENUM_FMT, &fmt) == 0; fmt.index++) {
+    for (fmt.index = 0; m_io->ioctl(m_fd, VIDIOC_ENUM_FMT, &fmt) == 0; fmt.index++) {
         // Find matching format
         for (const auto& supportedFormat : s_supportedV4L2Formats) {
             if (supportedFormat.pixelformat == fmt.pixelformat) {
@@ -309,7 +298,7 @@ std::vector<DeviceInfo::Resolution> ProviderV4L2::getSupportedResolutions(uint32
     struct v4l2_frmsizeenum framesize = {};
     framesize.pixel_format = pixelformat;
 
-    for (framesize.index = 0; ioctl(m_fd, VIDIOC_ENUM_FRAMESIZES, &framesize) == 0; framesize.index++) {
+    for (framesize.index = 0; m_io->ioctl(m_fd, VIDIOC_ENUM_FRAMESIZES, &framesize) == 0; framesize.index++) {
         if (framesize.type == V4L2_FRMSIZE_TYPE_DISCRETE) {
             resolutions.push_back({ framesize.discrete.width, framesize.discrete.height });
         } else if (framesize.type == V4L2_FRMSIZE_TYPE_STEPWISE) {
@@ -334,7 +323,7 @@ std::vector<DeviceInfo::Resolution> ProviderV4L2::getSupportedResolutions(uint32
 bool ProviderV4L2::negotiateFormat() {
     // Get current format
     m_currentFormat.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-    if (ioctl(m_fd, VIDIOC_G_FMT, &m_currentFormat) < 0) {
+    if (m_io->ioctl(m_fd, VIDIOC_G_FMT, &m_currentFormat) < 0) {
         reportError(ErrorCode::DeviceStartFailed, "Get device format failed: " + std::string(strerror(errno)));
         return false;
     }
@@ -362,12 +351,12 @@ bool ProviderV4L2::negotiateFormat() {
 
     // Apply format if changed
     if (formatChanged) {
-        if (ioctl(m_fd, VIDIOC_S_FMT, &m_currentFormat) < 0) {
+        if (m_io->ioctl(m_fd, VIDIOC_S_FMT, &m_currentFormat) < 0) {
             CCAP_LOG_W("ccap: VIDIOC_S_FMT failed, using current format: %s\n", strerror(errno));
         }
 
         // Get the actual format set by the driver
-        if (ioctl(m_fd, VIDIOC_G_FMT, &m_currentFormat) < 0) {
+        if (m_io->ioctl(m_fd, VIDIOC_G_FMT, &m_currentFormat) < 0) {
             reportError(ErrorCode::DeviceStartFailed, "Get device format failed after set: " + std::string(strerror(errno)));
             return false;
         }
@@ -390,7 +379,7 @@ bool ProviderV4L2::allocateBuffers() {
     req.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
     req.memory = V4L2_MEMORY_MMAP;
 
-    if (ioctl(m_fd, VIDIOC_REQBUFS, &req) < 0) {
+    if (m_io->ioctl(m_fd, VIDIOC_REQBUFS, &req) < 0) {
         reportError(ErrorCode::MemoryAllocationFailed, "Request device buffers failed: " + std::string(strerror(errno)));
         return false;
     }
@@ -408,14 +397,14 @@ bool ProviderV4L2::allocateBuffers() {
         buf.memory = V4L2_MEMORY_MMAP;
         buf.index = i;
 
-        if (ioctl(m_fd, VIDIOC_QUERYBUF, &buf) < 0) {
+        if (m_io->ioctl(m_fd, VIDIOC_QUERYBUF, &buf) < 0) {
             reportError(ErrorCode::MemoryAllocationFailed, "Query device buffer failed: " + std::string(strerror(errno)));
             releaseAndFreeDriverBuffers();
             return false;
         }
 
         m_buffers[i].length = buf.length;
-        m_buffers[i].start = mmap(NULL, buf.length, PROT_READ | PROT_WRITE, MAP_SHARED, m_fd, buf.m.offset);
+        m_buffers[i].start = m_io->mmap(buf.length, PROT_READ | PROT_WRITE, MAP_SHARED, m_fd, buf.m.offset);
         m_buffers[i].index = i;
 
         if (m_buffers[i].start == MAP_FAILED) {
@@ -432,7 +421,7 @@ bool ProviderV4L2::allocateBuffers() {
 void ProviderV4L2::releaseBuffers() {
     for (auto& buffer : m_buffers) {
         if (buffer.start != nullptr && buffer.start != MAP_FAILED) {
-            munmap(buffer.start, buffer.length);
+            m_io->munmap(buffer.start, buffer.length);
         }
     }
     m_buffers.clear();
@@ -448,7 +437,7 @@ void ProviderV4L2::releaseAndFreeDriverBuffers() {
     zero.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
     zero.memory = V4L2_MEMORY_MMAP;
     // Ignoring return value: this is a best-effort hint during cleanup
-    ioctl(m_fd, VIDIOC_REQBUFS, &zero);
+    m_io->ioctl(m_fd, VIDIOC_REQBUFS, &zero);
 }
 
 bool ProviderV4L2::startStreaming() {
@@ -459,14 +448,14 @@ bool ProviderV4L2::startStreaming() {
         buf.memory = V4L2_MEMORY_MMAP;
         buf.index = i;
 
-        if (ioctl(m_fd, VIDIOC_QBUF, &buf) < 0) {
+        if (m_io->ioctl(m_fd, VIDIOC_QBUF, &buf) < 0) {
             reportError(ErrorCode::DeviceStartFailed, "Queue buffer failed: " + std::string(strerror(errno)));
             return false;
         }
     }
 
     enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-    if (ioctl(m_fd, VIDIOC_STREAMON, &type) < 0) {
+    if (m_io->ioctl(m_fd, VIDIOC_STREAMON, &type) < 0) {
         reportError(ErrorCode::DeviceStartFailed, "Start streaming failed: " + std::string(strerror(errno)));
         return false;
     }
@@ -476,7 +465,7 @@ bool ProviderV4L2::startStreaming() {
 
 void ProviderV4L2::stopStreaming() {
     enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-    if (ioctl(m_fd, VIDIOC_STREAMOFF, &type) < 0) {
+    if (m_io->ioctl(m_fd, VIDIOC_STREAMOFF, &type) < 0) {
         reportError(ErrorCode::DeviceStopFailed, "VIDIOC_STREAMOFF failed: " + std::string(strerror(errno)));
     }
 }
@@ -500,7 +489,7 @@ bool ProviderV4L2::readFrame() {
     fds[0].fd = m_fd;
     fds[0].events = POLLIN;
 
-    int ret = poll(fds, 1, 100); // 100ms timeout
+    int ret = m_io->poll(fds, 1, 100); // 100ms timeout
     if (ret < 0) {
         if (errno != EINTR) {
             CCAP_LOG_E("ccap: poll failed: %s\n", strerror(errno));
@@ -531,7 +520,7 @@ bool ProviderV4L2::readFrame() {
     buf.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
     buf.memory = V4L2_MEMORY_MMAP;
 
-    if (ioctl(m_fd, VIDIOC_DQBUF, &buf) < 0) {
+    if (m_io->ioctl(m_fd, VIDIOC_DQBUF, &buf) < 0) {
         if (errno != EAGAIN) {
             CCAP_LOG_E("ccap: VIDIOC_DQBUF failed: %s\n", strerror(errno));
         }
@@ -660,7 +649,7 @@ bool ProviderV4L2::readFrame() {
                 requeueBuf.memory = V4L2_MEMORY_MMAP;
                 requeueBuf.index = bufferIndex;
 
-                if (ioctl(m_fd, VIDIOC_QBUF, &requeueBuf) < 0) {
+                if (m_io->ioctl(m_fd, VIDIOC_QBUF, &requeueBuf) < 0) {
                     CCAP_LOG_E("ccap: VIDIOC_QBUF failed in destructor: %s\n", strerror(errno));
                     reportError(ErrorCode::FrameCaptureFailed, "VIDIOC_QBUF failed in destructor: " + std::string(strerror(errno)));
                 }
@@ -676,7 +665,7 @@ bool ProviderV4L2::readFrame() {
         frame->sizeInBytes = frame->stride[0] * frame->height + (frame->stride[1] + frame->stride[2]) * frame->height / 2;
 
         // Requeue buffer immediately after copying data
-        if (ioctl(m_fd, VIDIOC_QBUF, &buf) < 0) {
+        if (m_io->ioctl(m_fd, VIDIOC_QBUF, &buf) < 0) {
             CCAP_LOG_E("ccap: VIDIOC_QBUF failed: %s\n", strerror(errno));
             reportError(ErrorCode::FrameCaptureFailed, "VIDIOC_QBUF failed: " + std::string(strerror(errno)));
             return false;
@@ -750,32 +739,32 @@ const char* ProviderV4L2::getFormatName(uint32_t pixelformat) {
 }
 
 bool ProviderV4L2::isVideoDevice(const std::string& devicePath) {
-    int fd = ::open(devicePath.c_str(), O_RDWR | O_NONBLOCK);
+    int fd = m_io->open(devicePath.c_str(), O_RDWR | O_NONBLOCK);
     if (fd < 0) {
         return false;
     }
 
     struct v4l2_capability cap;
-    bool isVideo = (ioctl(fd, VIDIOC_QUERYCAP, &cap) == 0) &&
+    bool isVideo = (m_io->ioctl(fd, VIDIOC_QUERYCAP, &cap) == 0) &&
         (cap.capabilities & V4L2_CAP_VIDEO_CAPTURE);
 
-    ::close(fd);
+    m_io->close(fd);
     return isVideo;
 }
 
 std::string ProviderV4L2::getDeviceDescription(const std::string& devicePath) {
-    int fd = ::open(devicePath.c_str(), O_RDWR | O_NONBLOCK);
+    int fd = m_io->open(devicePath.c_str(), O_RDWR | O_NONBLOCK);
     if (fd < 0) {
         return "";
     }
 
     struct v4l2_capability cap;
     std::string description;
-    if (ioctl(fd, VIDIOC_QUERYCAP, &cap) == 0) {
+    if (m_io->ioctl(fd, VIDIOC_QUERYCAP, &cap) == 0) {
         description = reinterpret_cast<const char*>(cap.card);
     }
 
-    ::close(fd);
+    m_io->close(fd);
     return description;
 }
 

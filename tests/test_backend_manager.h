@@ -66,11 +66,6 @@ public:
             backends.push_back(ccap::ConvertBackend::AVX2);
         }
 
-        // Check Apple Accelerate support
-        if (ccap::hasAppleAccelerate()) {
-            backends.push_back(ccap::ConvertBackend::AppleAccelerate);
-        }
-
         // Check NEON support
         if (ccap::hasNEON()) {
             backends.push_back(ccap::ConvertBackend::NEON);
@@ -88,8 +83,6 @@ public:
             return "CPU";
         case ccap::ConvertBackend::AVX2:
             return "AVX2";
-        case ccap::ConvertBackend::AppleAccelerate:
-            return "vImage";
         case ccap::ConvertBackend::NEON:
             return "NEON";
         case ccap::ConvertBackend::AUTO:

@@ -39,7 +39,6 @@
 #endif
 
 namespace ccap {
-ProviderImp* createProviderApple();
 ProviderImp* createProviderDirectShow();
 ProviderImp* createProviderMSMF();
 ProviderImp* createProviderV4L2();
@@ -60,13 +59,7 @@ struct ProviderCachedState {
     int requestedHeight = 480;
     double requestedFrameRate = 0.0;
     PixelFormat requestedInternalFormat = PixelFormat::Unknown;
-    PixelFormat requestedOutputFormat{
-#ifdef __APPLE__
-        PixelFormat::BGRA32
-#else
-        PixelFormat::BGR24
-#endif
-    };
+    PixelFormat requestedOutputFormat{ PixelFormat::BGR24 };
     bool hasFrameOrientationOverride = false;
     FrameOrientation requestedFrameOrientation = FrameOrientation::Default;
 };
@@ -407,9 +400,7 @@ void VideoFrame::detach() {
 }
 
 ProviderImp* createProvider(std::string_view extraInfo) {
-#if __APPLE__
-    return createProviderApple();
-#elif defined(_MSC_VER) || defined(_WIN32)
+#if defined(_MSC_VER) || defined(_WIN32)
     return createWindowsProvider(extraInfo);
 #elif defined(__linux__) || defined(__linux) || defined(linux) || defined(__gnu_linux__)
     return createProviderV4L2();

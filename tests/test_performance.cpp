@@ -4,8 +4,7 @@
  *
  * This file contains comprehensive performance comparison tests between CCAP backends and LibYUV:
  * - CPU (always available)
- * - AVX2 (Intel/AMD x86_64 with AVX2 support) 
- * - Apple Accelerate/vImage (macOS/iOS)
+ * - AVX2 (Intel/AMD x86_64 with AVX2 support)
  * - LibYUV (third-party reference implementation)
  *
  * All performance tests follow the multi-backend + LibYUV comparison framework.

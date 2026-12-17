@@ -2,8 +2,8 @@
 # CMake configuration for ccap CLI tool
 
 # Smart detection for GLFW on Linux: auto-disable if it can't be built
-# Windows and macOS have built-in dependencies, so they don't need this check
-if (UNIX AND NOT APPLE AND NOT DEFINED CCAP_CLI_WITH_GLFW)
+# Windows has built-in dependencies, so it doesn't need this check
+if (UNIX AND NOT DEFINED CCAP_CLI_WITH_GLFW)
     # User hasn't explicitly set CCAP_CLI_WITH_GLFW
     # Try to configure GLFW to see if Linux dependencies (Wayland/X11) are available
     message(STATUS "ccap CLI: Auto-detecting GLFW availability by attempting to configure it...")
@@ -92,7 +92,7 @@ endif ()
 
 # Configure static linking for Linux to minimize runtime dependencies
 # Only applied when CCAP_BUILD_CLI_STANDALONE is enabled
-if (CCAP_BUILD_CLI_STANDALONE AND UNIX AND NOT APPLE)
+if (CCAP_BUILD_CLI_STANDALONE AND UNIX)
     # Check if static libstdc++ is available
     include(CheckCXXSourceCompiles)
     set(CMAKE_REQUIRED_FLAGS "-static-libstdc++ -static-libgcc")
@@ -139,7 +139,7 @@ target_compile_definitions(ccap-cli PRIVATE
 )
 
 # Detect libc type (glibc vs musl)
-if (UNIX AND NOT APPLE)
+if (UNIX)
     # Try to detect musl vs glibc
     execute_process(COMMAND ${CMAKE_C_COMPILER} -dumpmachine
             OUTPUT_VARIABLE TARGET_TRIPLE
@@ -172,7 +172,7 @@ target_compile_definitions(ccap-cli PRIVATE
 )
 
 # Add libc type for Linux builds
-if (UNIX AND NOT APPLE AND DEFINED CCAP_CLI_LIBC_TYPE)
+if (UNIX AND DEFINED CCAP_CLI_LIBC_TYPE)
     target_compile_definitions(ccap-cli PRIVATE
             CCAP_CLI_LIBC_TYPE="${CCAP_CLI_LIBC_TYPE}"
     )
@@ -182,7 +182,7 @@ endif ()
 if (CCAP_BUILD_CLI_STANDALONE)
     if (MSVC)
         target_compile_definitions(ccap-cli PRIVATE CCAP_CLI_STATIC_RUNTIME=1)
-    elseif (UNIX AND NOT APPLE)
+    elseif (UNIX)
         if (CCAP_HAS_STATIC_LIBSTDCXX)
             target_compile_definitions(ccap-cli PRIVATE CCAP_CLI_STATIC_RUNTIME=1)
         else ()
@@ -262,9 +262,7 @@ if (CCAP_CLI_WITH_GLFW)
         )
 
         # Platform-specific OpenGL linking
-        if (APPLE)
-            target_link_libraries(ccap-cli PRIVATE "-framework OpenGL")
-        elseif (WIN32)
+        if (WIN32)
             target_link_libraries(ccap-cli PRIVATE opengl32)
         endif ()
 

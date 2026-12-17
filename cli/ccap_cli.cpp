@@ -134,14 +134,7 @@ int main(int argc, char* argv[]) {
         }
         std::cerr << "Error: Video file playback is not supported on Linux.\n"
                   << "\n"
-                  << "Video file playback is currently only available on:\n"
-                  << "  - Windows (using Media Foundation)\n"
-                  << "  - macOS (using AVFoundation)\n"
-                  << "\n"
-                  << "Linux support may be added in future versions.\n"
-                  << "For now, you can:\n"
-                  << "  - Use Windows or macOS for video processing\n"
-                  << "  - Download pre-built binaries from: https://ccap.work\n"
+                  << "Video file playback is currently only available on Windows (using Media Foundation).\n"
                   << std::endl;
         return 1;
     }

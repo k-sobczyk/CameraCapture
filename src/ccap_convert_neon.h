@@ -15,7 +15,7 @@
 
 // NEON support detection for ARM64 platforms
 #if (defined(__aarch64__) || defined(_M_ARM64)) && \
-    (defined(__APPLE__) || defined(_WIN32) || defined(__ANDROID__) || defined(__linux__))
+    (defined(_WIN32) || defined(__ANDROID__) || defined(__linux__))
 #define ENABLE_NEON_IMP 1
 #else
 #define ENABLE_NEON_IMP 0
@@ -25,10 +25,7 @@
 #include <arm_neon.h>
 
 // NEON capability detection
-#if defined(__APPLE__)
-// On Apple platforms, NEON is always available on ARM64
-inline bool hasNEON_() { return true; }
-#elif defined(_WIN32)
+#if defined(_WIN32)
 // On Windows ARM64, NEON is standard
 #include <intrin.h>
 inline bool hasNEON_() {

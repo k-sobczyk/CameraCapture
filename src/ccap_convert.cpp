@@ -8,7 +8,6 @@
 
 #include "ccap_convert.h"
 
-#include "ccap_convert_apple.h"
 #include "ccap_convert_avx2.h"
 #include "ccap_convert_neon.h"
 #include "ccap_core.h"
@@ -19,25 +18,7 @@
 //////////////  Common Version //////////////
 
 namespace ccap {
-static bool sEnableAppleAccelerate = true;
 static bool sEnableNEON = true;
-
-bool canUseAppleAccelerate() {
-    return sEnableAppleAccelerate && hasAppleAccelerate();
-}
-
-bool hasAppleAccelerate() {
-#if __APPLE__
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool enableAppleAccelerate(bool enable) {
-    sEnableAppleAccelerate = enable;
-    return hasAppleAccelerate() && sEnableAppleAccelerate;
-}
 
 bool canUseNEON() {
     return sEnableNEON && hasNEON();
@@ -49,9 +30,7 @@ bool enableNEON(bool enable) {
 }
 
 ConvertBackend getConvertBackend() {
-    if (canUseAppleAccelerate()) {
-        return ConvertBackend::AppleAccelerate;
-    } else if (canUseAVX2()) {
+    if (canUseAVX2()) {
         return ConvertBackend::AVX2;
     } else if (canUseNEON()) {
         return ConvertBackend::NEON;
@@ -63,24 +42,16 @@ ConvertBackend getConvertBackend() {
 bool setConvertBackend(ConvertBackend backend) {
     switch (backend) {
     case ConvertBackend::AUTO:
-        enableAppleAccelerate(true);
         enableAVX2(true);
         enableNEON(true);
         return true;
     case ConvertBackend::AVX2:
-        enableAppleAccelerate(false);
         enableNEON(false);
         return enableAVX2(true);
-    case ConvertBackend::AppleAccelerate:
-        enableAVX2(false);
-        enableNEON(false);
-        return enableAppleAccelerate(true);
     case ConvertBackend::NEON:
-        enableAppleAccelerate(false);
         enableAVX2(false);
         return enableNEON(true);
     case ConvertBackend::CPU:
-        enableAppleAccelerate(false);
         enableAVX2(false);
         enableNEON(false);
         return true; // CPU implementation is always available
@@ -96,13 +67,6 @@ void colorShuffle(const uint8_t* src, int srcStride, uint8_t* dst, int dstStride
                   "inputChannels and outputChannels must be 3 or 4");
 
     static_assert(inputChannels != outputChannels || swapRB, "swapRB must be true when inputChannels == outputChannels");
-
-#if __APPLE__
-    if (canUseAppleAccelerate()) {
-        colorShuffle_apple<inputChannels, outputChannels, swapRB>(src, srcStride, dst, dstStride, width, height);
-        return;
-    }
-#endif
 
 #if ENABLE_AVX2_IMP
     if (canUseAVX2()) {
@@ -275,13 +239,6 @@ void i420ToRgb_common(const uint8_t* srcY, int srcYStride, const uint8_t* srcU, 
 }
 
 void nv12ToBgr24(const uint8_t* srcY, int srcYStride, const uint8_t* srcUV, int srcUVStride, uint8_t* dst, int dstStride, int width, int height, ConvertFlag flag) {
-#if __APPLE__
-    if (canUseAppleAccelerate()) {
-        nv12ToBgr24_apple(srcY, srcYStride, srcUV, srcUVStride, dst, dstStride, width, height, flag);
-        return;
-    }
-#endif
-
 #if ENABLE_AVX2_IMP
     if (canUseAVX2()) {
         nv12ToBgr24_avx2(srcY, srcYStride, srcUV, srcUVStride, dst, dstStride, width, height, flag);
@@ -300,13 +257,6 @@ void nv12ToBgr24(const uint8_t* srcY, int srcYStride, const uint8_t* srcUV, int 
 }
 
 void nv12ToRgb24(const uint8_t* srcY, int srcYStride, const uint8_t* srcUV, int srcUVStride, uint8_t* dst, int dstStride, int width, int height, ConvertFlag flag) {
-#if __APPLE__
-    if (canUseAppleAccelerate()) {
-        nv12ToRgb24_apple(srcY, srcYStride, srcUV, srcUVStride, dst, dstStride, width, height, flag);
-        return;
-    }
-#endif
-
 #if ENABLE_AVX2_IMP
     if (canUseAVX2()) {
         nv12ToRgb24_avx2(srcY, srcYStride, srcUV, srcUVStride, dst, dstStride, width, height, flag);
@@ -325,13 +275,6 @@ void nv12ToRgb24(const uint8_t* srcY, int srcYStride, const uint8_t* srcUV, int 
 }
 
 void nv12ToBgra32(const uint8_t* srcY, int srcYStride, const uint8_t* srcUV, int srcUVStride, uint8_t* dst, int dstStride, int width, int height, ConvertFlag flag) {
-#if __APPLE__
-    if (canUseAppleAccelerate()) {
-        nv12ToBgra32_apple(srcY, srcYStride, srcUV, srcUVStride, dst, dstStride, width, height, flag);
-        return;
-    }
-#endif
-
 #if ENABLE_AVX2_IMP
     if (canUseAVX2()) {
         nv12ToBgra32_avx2(srcY, srcYStride, srcUV, srcUVStride, dst, dstStride, width, height, flag);
@@ -350,13 +293,6 @@ void nv12ToBgra32(const uint8_t* srcY, int srcYStride, const uint8_t* srcUV, int
 }
 
 void nv12ToRgba32(const uint8_t* srcY, int srcYStride, const uint8_t* srcUV, int srcUVStride, uint8_t* dst, int dstStride, int width, int height, ConvertFlag flag) {
-#if __APPLE__
-    if (canUseAppleAccelerate()) {
-        nv12ToRgba32_apple(srcY, srcYStride, srcUV, srcUVStride, dst, dstStride, width, height, flag);
-        return;
-    }
-#endif
-
 #if ENABLE_AVX2_IMP
     if (canUseAVX2()) {
         nv12ToRgba32_avx2(srcY, srcYStride, srcUV, srcUVStride, dst, dstStride, width, height, flag);
@@ -375,13 +311,6 @@ void nv12ToRgba32(const uint8_t* srcY, int srcYStride, const uint8_t* srcUV, int
 }
 
 void i420ToBgr24(const uint8_t* srcY, int srcYStride, const uint8_t* srcU, int srcUStride, const uint8_t* srcV, int srcVStride, uint8_t* dst, int dstStride, int width, int height, ConvertFlag flag) {
-#if __APPLE__
-    if (canUseAppleAccelerate()) {
-        i420ToBgr24_apple(srcY, srcYStride, srcU, srcUStride, srcV, srcVStride, dst, dstStride, width, height, flag);
-        return;
-    }
-#endif
-
 #if ENABLE_AVX2_IMP
     if (canUseAVX2()) {
         i420ToBgr24_avx2(srcY, srcYStride, srcU, srcUStride, srcV, srcVStride, dst, dstStride, width, height, flag);
@@ -400,13 +329,6 @@ void i420ToBgr24(const uint8_t* srcY, int srcYStride, const uint8_t* srcU, int s
 }
 
 void i420ToRgb24(const uint8_t* srcY, int srcYStride, const uint8_t* srcU, int srcUStride, const uint8_t* srcV, int srcVStride, uint8_t* dst, int dstStride, int width, int height, ConvertFlag flag) {
-#if __APPLE__
-    if (canUseAppleAccelerate()) {
-        i420ToRgb24_apple(srcY, srcYStride, srcU, srcUStride, srcV, srcVStride, dst, dstStride, width, height, flag);
-        return;
-    }
-#endif
-
 #if ENABLE_AVX2_IMP
     if (canUseAVX2()) {
         i420ToRgb24_avx2(srcY, srcYStride, srcU, srcUStride, srcV, srcVStride, dst, dstStride, width, height, flag);
@@ -425,13 +347,6 @@ void i420ToRgb24(const uint8_t* srcY, int srcYStride, const uint8_t* srcU, int s
 }
 
 void i420ToBgra32(const uint8_t* srcY, int srcYStride, const uint8_t* srcU, int srcUStride, const uint8_t* srcV, int srcVStride, uint8_t* dst, int dstStride, int width, int height, ConvertFlag flag) {
-#if __APPLE__
-    if (canUseAppleAccelerate()) {
-        i420ToBgra32_apple(srcY, srcYStride, srcU, srcUStride, srcV, srcVStride, dst, dstStride, width, height, flag);
-        return;
-    }
-#endif
-
 #if ENABLE_AVX2_IMP
     if (canUseAVX2()) {
         i420ToBgra32_avx2(srcY, srcYStride, srcU, srcUStride, srcV, srcVStride, dst, dstStride, width, height, flag);
@@ -450,13 +365,6 @@ void i420ToBgra32(const uint8_t* srcY, int srcYStride, const uint8_t* srcU, int 
 }
 
 void i420ToRgba32(const uint8_t* srcY, int srcYStride, const uint8_t* srcU, int srcUStride, const uint8_t* srcV, int srcVStride, uint8_t* dst, int dstStride, int width, int height, ConvertFlag flag) {
-#if __APPLE__
-    if (canUseAppleAccelerate()) {
-        i420ToRgba32_apple(srcY, srcYStride, srcU, srcUStride, srcV, srcVStride, dst, dstStride, width, height, flag);
-        return;
-    }
-#endif
-
 #if ENABLE_AVX2_IMP
     if (canUseAVX2()) {
         i420ToRgba32_avx2(srcY, srcYStride, srcU, srcUStride, srcV, srcVStride, dst, dstStride, width, height, flag);

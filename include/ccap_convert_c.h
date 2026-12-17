@@ -24,11 +24,11 @@ extern "C" {
 
 /** @brief Conversion backend enumeration */
 typedef enum {
-    CCAP_CONVERT_BACKEND_AUTO = 0,             /**< Automatically choose the best available backend */
-    CCAP_CONVERT_BACKEND_CPU = 1,              /**< CPU implementation */
-    CCAP_CONVERT_BACKEND_AVX2 = 2,             /**< AVX2 implementation */
-    CCAP_CONVERT_BACKEND_APPLE_ACCELERATE = 3, /**< Apple Accelerate implementation */
-    CCAP_CONVERT_BACKEND_NEON = 4,             /**< ARM NEON implementation */
+    CCAP_CONVERT_BACKEND_AUTO = 0, /**< Automatically choose the best available backend */
+    CCAP_CONVERT_BACKEND_CPU = 1,  /**< CPU implementation */
+    CCAP_CONVERT_BACKEND_AVX2 = 2, /**< AVX2 implementation */
+    /* 3 was CCAP_CONVERT_BACKEND_APPLE_ACCELERATE (removed in this fork) */
+    CCAP_CONVERT_BACKEND_NEON = 4, /**< ARM NEON implementation */
 } CcapConvertBackend;
 
 /** @brief Conversion flags for color space and range */
@@ -58,25 +58,6 @@ CCAP_EXPORT bool ccap_convert_can_use_avx2(void);
  * @return true if AVX2 is available and enabled, false otherwise
  */
 CCAP_EXPORT bool ccap_convert_enable_avx2(bool enable);
-
-/**
- * @brief Check if Apple Accelerate is available
- * @return true if Apple Accelerate is available, false otherwise
- */
-CCAP_EXPORT bool ccap_convert_has_apple_accelerate(void);
-
-/**
- * @brief Check if Apple Accelerate is currently enabled
- * @return true if Apple Accelerate is enabled, false otherwise
- */
-CCAP_EXPORT bool ccap_convert_can_use_apple_accelerate(void);
-
-/**
- * @brief Enable or disable Apple Accelerate implementation
- * @param enable true to enable Apple Accelerate, false to disable
- * @return true if Apple Accelerate is available and enabled, false otherwise
- */
-CCAP_EXPORT bool ccap_convert_enable_apple_accelerate(bool enable);
 
 /**
  * @brief Check if ARM NEON is supported by the CPU

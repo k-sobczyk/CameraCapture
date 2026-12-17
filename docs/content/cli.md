@@ -13,9 +13,9 @@ The `ccap` CLI tool provides a comprehensive command-line interface for working 
 - **Format Support**: RGB, BGR, RGBA, BGRA, YUV (NV12, I420, YUYV, UYVY)
 - **YUV Operations**: Direct YUV capture and YUV-to-image conversion
 - **Real-time Preview**: OpenGL-based preview window (when built with GLFW support)
-- **Video Recording**: Record camera streams to MP4/MOV with `--record` (Windows/macOS)
+- **Video Recording**: Record camera streams to MP4/MOV with `--record` (Windows)
 - **Automation Friendly**: Designed for scripts and CI/CD pipelines
-- **Cross-platform**: Windows, macOS, Linux
+- **Cross-platform**: Windows, Linux
 
 ## Building the CLI Tool
 
@@ -137,7 +137,7 @@ These options are available on Windows only.
 Recording notes:
 
 - `--record` is **camera mode only**. In video-file input mode (`-i video.mp4`), this option is ignored with a warning.
-- Recording is available only when built with `CCAP_ENABLE_VIDEO_WRITER=ON` on supported platforms (Windows/macOS).
+- Recording is available only when built with `CCAP_ENABLE_VIDEO_WRITER=ON` on supported platforms (Windows).
 - Use `-c/--count` or `--timeout` to stop automatically; otherwise recording continues until the process exits.
 
 ### Save Options
@@ -530,7 +530,7 @@ test-camera:
 1. **Use internal format**: Specify `--internal-format` to match the camera's native format for better performance
 2. **Direct YUV capture**: Use `--save-yuv` when you need YUV data to avoid unnecessary conversions
 3. **Larger timeouts**: Increase `--timeout` for high-resolution captures or slow cameras
-4. **Hardware acceleration**: The library automatically uses hardware acceleration (AVX2, NEON, Apple Accelerate) when available
+4. **Hardware acceleration**: The library automatically uses hardware acceleration (AVX2, NEON) when available
 
 ## Troubleshooting
 
@@ -580,5 +580,4 @@ ccap -d 0 --format xyz
 - [Main ccap Documentation](documentation.md) - Overview of the CameraCapture library
 - [CMake Build Options](cmake-options.md) - Build configuration details
 - [C Interface Documentation](c-interface.md) - C API reference
-- [Rust Bindings](rust-bindings.md) - Rust crate usage and build notes
 - [Examples](https://github.com/wysaid/CameraCapture/tree/main/examples) - Code examples using the library

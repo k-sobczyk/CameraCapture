@@ -3,17 +3,13 @@
 [![Contributors](https://img.shields.io/github/contributors/wysaid/CameraCapture?style=flat-square)](https://github.com/wysaid/CameraCapture/graphs/contributors)
 [![Pull Requests Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](https://github.com/wysaid/CameraCapture/pulls)
 [![Windows Build](https://github.com/wysaid/CameraCapture/actions/workflows/windows-build.yml/badge.svg)](https://github.com/wysaid/CameraCapture/actions/workflows/windows-build.yml)
-[![macOS Build](https://github.com/wysaid/CameraCapture/actions/workflows/macos-build.yml/badge.svg)](https://github.com/wysaid/CameraCapture/actions/workflows/macos-build.yml)
 [![Linux Build](https://github.com/wysaid/CameraCapture/actions/workflows/linux-build.yml/badge.svg)](https://github.com/wysaid/CameraCapture/actions/workflows/linux-build.yml)
-[![Rust CI](https://github.com/wysaid/CameraCapture/actions/workflows/rust.yml/badge.svg)](https://github.com/wysaid/CameraCapture/actions/workflows/rust.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![C++17](https://img.shields.io/badge/C++-17-blue.svg)](https://isocpp.org/)
 [![C99](https://img.shields.io/badge/C-99-blue.svg)](https://en.wikipedia.org/wiki/C99)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20iOS%20%7C%20Linux-brightgreen)](https://github.com/wysaid/CameraCapture)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-brightgreen)](https://github.com/wysaid/CameraCapture)
 
-[English](./README.md) | [中文](./README.zh-CN.md)
-
-A high-performance, lightweight cross-platform camera capture library with hardware-accelerated pixel format conversion, supporting both camera capture and video file playback (Windows/macOS). On Windows, ccap now fully supports both DirectShow and Media Foundation, with DirectShow remaining the default for strong virtual-camera compatibility. Provides complete C++ and pure C interfaces, plus Rust bindings.
+A high-performance, lightweight cross-platform camera capture library with hardware-accelerated pixel format conversion, supporting both camera capture and video file playback (Windows). On Windows, ccap now fully supports both DirectShow and Media Foundation, with DirectShow remaining the default for strong virtual-camera compatibility. Provides complete C++ and pure C interfaces.
 
 > 🌐 **Official Website:** [ccap.work](https://ccap.work)
 
@@ -31,45 +27,27 @@ A high-performance, lightweight cross-platform camera capture library with hardw
 
 ## Features
 
-- **High Performance**: Hardware-accelerated pixel format conversion with up to 10x speedup (AVX2, Apple Accelerate, NEON)
+- **High Performance**: Hardware-accelerated pixel format conversion with up to 10x speedup (AVX2, NEON)
 - **Lightweight**: No third-party dependencies - uses only system frameworks
-- **Cross Platform**: Windows (dual backends: DirectShow by default, Media Foundation fully supported), macOS/iOS (AVFoundation), Linux (V4L2)
+- **Cross Platform**: Windows (dual backends: DirectShow by default, Media Foundation fully supported), Linux (V4L2)
 - **Windows Dual Backends**: DirectShow stays the default on Windows for compatibility with OBS Virtual Camera and other virtual devices, while Media Foundation is also fully supported through `auto`, environment overrides, and explicit backend selection
 - **Multiple Formats**: RGB, BGR, YUV (NV12/I420) with automatic conversion
 - **Dual Language APIs**: ✨ **Complete Pure C Interface** - Both modern C++ API and traditional C99 interface for various project integration and language bindings
-- **Video File Playback**: 🎬 Play video files (MP4, AVI, MOV, etc.) using the same API as camera capture - supports Windows and macOS
-- **Video Writing / Recording**: 🎥 Write MP4/MOV files from camera frames via `ccap::VideoWriter`, `ccap_video_writer_*`, or CLI `--record` (Windows/macOS, `CCAP_ENABLE_VIDEO_WRITER=ON`)
+- **Video File Playback**: 🎬 Play video files (MP4, AVI, MOV, etc.) using the same API as camera capture - supports Windows
+- **Video Writing / Recording**: 🎥 Write MP4/MOV files from camera frames via `ccap::VideoWriter`, `ccap_video_writer_*`, or CLI `--record` (Windows, `CCAP_ENABLE_VIDEO_WRITER=ON`)
 - **CLI Tool**: Ready-to-use command-line tool for quick camera operations and video processing - list devices, capture images, real-time preview, video playback ([Documentation](./docs/content/cli.md))
 - **Production Ready**: Comprehensive test suite with 95%+ accuracy validation
 - **Virtual Camera Support**: Compatible with OBS Virtual Camera and similar tools through the default DirectShow path on Windows
 
 ## Quick Start
 
-### Agent Skill
-
-This repository also includes a standalone agent skill for `ccap`, which can be used as a standard skill entry for installation, device inspection, capture, and video inspection workflows.
-
-- Skill folder: [skills/ccap](./skills/ccap)
-- Skill definition: [skills/ccap/SKILL.md](./skills/ccap/SKILL.md)
-
-Use this skill when you want an agent to work through the practical `ccap` flows instead of reading the source tree first, for example:
-
-- install `ccap` on the current machine
-- list available camera devices
-- inspect device capabilities
-- capture frames or preview video with the CLI
-- inspect video metadata with structured output when available
-
-The skill guides agents to choose among an existing installation, Homebrew on macOS, source builds, and release-binary fallback, then prefer the `ccap` CLI with `--json` where supported.
-
 ### Installation
 
-1. Build and install from source (on Windows, use git-bash):
+1. Build from source with CMake:
 
     ```bash
-    git clone https://github.com/wysaid/CameraCapture.git
-    cd CameraCapture
-    ./scripts/build_and_install.sh
+    cmake -B build -DCMAKE_BUILD_TYPE=Release -DCCAP_BUILD_CLI=ON -DCCAP_BUILD_TESTS=ON
+    cmake --build build --config Release --parallel
     ```
 
 2. Integrate directly using CMake FetchContent:
@@ -89,22 +67,6 @@ The skill guides agents to choose among an existing installation, Homebrew on ma
     ```
 
     You can then use ccap headers and features directly in your project.
-
-3. Install and use via Homebrew on macOS:
-
-    - First, install the binary with Homebrew:
-
-        ```bash
-        brew tap wysaid/ccap
-        brew install ccap
-        ```
-
-    - Then, use it in CMake:
-
-        ```cmake
-        find_package(ccap REQUIRED)
-        target_link_libraries(your_app ccap::ccap)
-        ```
 
 ### Basic Usage
 
@@ -239,7 +201,7 @@ For most Windows applications, staying in `auto` mode is recommended. ccap norma
 For video writing, backend selection is a separate axis: on Windows, `VideoWriter` uses Media Foundation's writer stack regardless of camera capture backend (`auto` / `dshow` / `msmf`).
 
 - Pass `extraInfo` as `"auto"`, `"msmf"`, `"dshow"`, or `"backend=<value>"` in the C++/C constructors that accept it.
-- Set the environment variable `CCAP_WINDOWS_BACKEND=auto|msmf|dshow` to affect the whole process, including the CLI and Rust bindings.
+- Set the environment variable `CCAP_WINDOWS_BACKEND=auto|msmf|dshow` to affect the whole process, including the CLI.
 
 ```powershell
 # PowerShell: opt into Media Foundation for the current process
@@ -253,27 +215,6 @@ ccap::Provider msmfProvider("", "msmf");
 
 // Force DirectShow explicitly on Windows
 ccap::Provider dshowProvider("", "dshow");
-```
-
-### Rust Bindings
-
-Rust bindings are available as a crate on crates.io:
-
-- Crate: [ccap-rs on crates.io](https://crates.io/crates/ccap-rs)
-- Docs: [docs.rs/ccap-rs](https://docs.rs/ccap-rs)
-- Source: `bindings/rust/`
-
-Quick install:
-
-```bash
-cargo add ccap-rs
-```
-
-Or, if you want the crate name in code to be `ccap`:
-
-```toml
-[dependencies]
-ccap = { package = "ccap-rs", version = "<latest>" }
 ```
 
 ## CLI Tool
@@ -301,7 +242,7 @@ cmake --build .
 # Video preview with playback controls
 ./ccap -i video.mp4 --preview --speed 1.0
 
-# Record camera stream to MP4 (Windows/macOS)
+# Record camera stream to MP4 (Windows)
 ./ccap -d 0 --record ./camera_capture.mp4 --timeout 5
 ```
 
@@ -325,8 +266,6 @@ For complete CLI documentation, see [CLI Tool Guide](./docs/content/cli.md).
 | Platform | Compiler | System Requirements |
 | -------- | -------- | ------------------- |
 | **Windows** | MSVC 2019+ (including 2026) / MinGW-w64 | DirectShow (default) + Media Foundation support |
-| **macOS** | Xcode 11+ | macOS 10.13+ |
-| **iOS** | Xcode 11+ | iOS 13.0+ |
 | **Linux** | GCC 7+ / Clang 6+ | V4L2 (Linux 2.6+) |
 
 **Build Requirements**: CMake 3.14+ (3.31+ recommended for MSVC 2026), C++17 (C++ interface), C99 (C interface)
@@ -349,9 +288,8 @@ For complete CLI documentation, see [CLI Tool Guide](./docs/content/cli.md).
 | [2-capture_grab](./examples/desktop/2-capture_grab.cpp) / [2-capture_grab_c](./examples/desktop/2-capture_grab_c.c) | Continuous capture | C++ / C | Desktop |
 | [3-capture_callback](./examples/desktop/3-capture_callback.cpp) / [3-capture_callback_c](./examples/desktop/3-capture_callback_c.c) | Callback-based capture | C++ / C | Desktop |
 | [4-example_with_glfw](./examples/desktop/4-example_with_glfw.cpp) / [4-example_with_glfw_c](./examples/desktop/4-example_with_glfw_c.c) | OpenGL rendering | C++ / C | Desktop |
-| [5-play_video](./examples/desktop/5-play_video.cpp) / [5-play_video_c](./examples/desktop/5-play_video_c.c) | Video file playback | C++ / C | Windows/macOS |
-| [6-record_video](./examples/desktop/6-record_video.cpp) | Video recording with `VideoWriter` | C++ | Windows/macOS |
-| [iOS Demo](./examples/) | iOS application | Objective-C++ | iOS |
+| [5-play_video](./examples/desktop/5-play_video.cpp) / [5-play_video_c](./examples/desktop/5-play_video_c.c) | Video file playback | C++ / C | Windows |
+| [6-record_video](./examples/desktop/6-record_video.cpp) | Video recording with `VideoWriter` | C++ | Windows |
 
 ### Build and Run Examples
 
@@ -468,9 +406,9 @@ enum class PixelFormat : uint32_t {
 };
 ```
 
-### Video Writing (Windows/macOS)
+### Video Writing (Windows)
 
-Video writing is available on Windows and macOS when `CCAP_ENABLE_VIDEO_WRITER=ON`.
+Video writing is available on Windows when `CCAP_ENABLE_VIDEO_WRITER=ON`.
 
 ```cpp
 #include <ccap.h>
@@ -509,7 +447,6 @@ Notes:
 namespace ccap {
     // Hardware capabilities
     bool hasAVX2();
-    bool hasAppleAccelerate();
     bool hasNEON();
     
     // Backend management
@@ -530,7 +467,7 @@ namespace ccap {
 
 ### Video File Playback
 
-ccap supports playing video files using the same API as camera capture (Windows and macOS only):
+ccap supports playing video files using the same API as camera capture (Windows only):
 
 ```cpp
 #include <ccap.h>
@@ -562,7 +499,7 @@ if (provider.open("/path/to/video.mp4", true)) {
 
 **Supported video formats**: MP4, AVI, MOV, MKV, and other formats supported by the platform's media framework.
 
-**Note**: Video playback is currently not supported on Linux. This feature is available on Windows and macOS only.
+**Note**: Video playback is currently not supported on Linux. This feature is available on Windows only.
 
 ### OpenCV Integration
 
@@ -744,16 +681,6 @@ int main() {
 
 #### Compilation and Linking
 
-##### macOS
-
-```bash
-gcc -std=c99 your_code.c -o your_app \
-    -I/path/to/ccap/include \
-    -L/path/to/ccap/lib -lccap \
-    -framework Foundation -framework AVFoundation \
-    -framework CoreMedia -framework CoreVideo
-```
-
 ##### Windows (MSVC)
 
 ```cmd
@@ -783,7 +710,7 @@ For detailed usage instructions and examples of the C interface, see: [C Interfa
 
 Comprehensive test suite with 50+ test cases covering all functionality:
 
-- Multi-backend testing (CPU, AVX2, Apple Accelerate, NEON)
+- Multi-backend testing (CPU, AVX2, NEON)
 - Performance benchmarks and accuracy validation  
 - 95%+ precision for pixel format conversions
 - Video writer regression tests (`ccap_video_writer_test`) covering C++ and C APIs, codec fallback, MOV container, `BottomToTop` orientation, and transcode duration checks
@@ -794,12 +721,12 @@ Comprehensive test suite with 50+ test cases covering all functionality:
 
 ## Build and Install
 
-See [BUILD_AND_INSTALL.md](./BUILD_AND_INSTALL.md) for complete instructions.
+See [CMake Options](./docs/content/cmake-options.md) for all build switches.
 
 ```bash
-git clone https://github.com/wysaid/CameraCapture.git
-cd CameraCapture
-./scripts/build_and_install.sh
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+cmake --install build --prefix /path/to/install
 ```
 
 ## Contributors

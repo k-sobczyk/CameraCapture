@@ -64,7 +64,6 @@ cmake --build build
 **Output:**
 - Windows: `ccap.dll` + `ccap.lib`
 - Linux: `libccap.so`
-- macOS: `libccap.dylib`
 
 #### `CCAP_NO_LOG`
 **Disable all logging for smaller binaries**
@@ -89,7 +88,7 @@ cmake --build build
 
 - **Type**: Boolean (ON/OFF)
 - **Default**: `ON`
-- **Platforms**: Windows, macOS
+- **Platforms**: Windows
 - **Usage**: `-DCCAP_ENABLE_VIDEO_WRITER=ON`
 
 **What it controls:**
@@ -145,17 +144,15 @@ Some buggy camera drivers (e.g., VR headsets, faulty webcams) crash during `IMon
 
 - **Type**: Boolean (ON/OFF)
 - **Default**: `OFF`
-- **Platforms**: macOS, Windows
+- **Platforms**: Windows
 - **Usage**: `-DCCAP_FORCE_ARM64=ON`
 
 **Effects:**
-- macOS: Sets `CMAKE_OSX_ARCHITECTURES=arm64`
 - Windows: Sets `CMAKE_GENERATOR_PLATFORM=ARM64`
 - Enables NEON optimizations
 
 **Use cases:**
 - Cross-compilation for ARM devices
-- Building universal macOS binaries
 - Windows on ARM development
 
 ### Development Options
@@ -173,7 +170,7 @@ Builds:
 - `2-capture_grab` - Synchronous capture
 - `3-capture_callback` - Asynchronous capture
 - `4-example_with_glfw` - Real-time preview with OpenGL
-- `5-play_video` - Video file playback (macOS/Windows)
+- `5-play_video` - Video file playback (Windows)
 
 Plus C interface versions (`*_c`)
 
@@ -249,30 +246,11 @@ cmake --build build
 
 ## Advanced Scenarios
 
-### Building Universal Binary (macOS)
-
-```bash
-cmake -B build \
-  -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" \
-  -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-```
-
-Or use the provided script:
-```bash
-./scripts/build_macos_universal.sh
-```
-
 ### Cross-Compilation for ARM64 (Windows)
 
 ```bash
 cmake -B build -G "Visual Studio 17 2022" -A ARM64
 cmake --build build --config Release
-```
-
-Or:
-```bash
-./scripts/build_arm64_win.sh
 ```
 
 ### Static Runtime Linking (Windows)
@@ -329,12 +307,6 @@ cmake --install build --prefix $HOME/.local
 #### `CMAKE_CXX_STANDARD`
 Fixed to C++17 by ccap. Not user-configurable.
 
-#### `CMAKE_OSX_DEPLOYMENT_TARGET` (macOS)
-```bash
--DCMAKE_OSX_DEPLOYMENT_TARGET=10.13  # Default minimum
--DCMAKE_OSX_DEPLOYMENT_TARGET=11.0   # macOS Big Sur and later
-```
-
 ### ccap Custom Variables
 
 #### `CCAP_CLI_WITH_GLFW`
@@ -359,9 +331,6 @@ cmake -B build -DCMAKE_PREFIX_PATH=/usr/local
 ```bash
 # Linux solution:
 export LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
-
-# macOS solution:
-export DYLD_LIBRARY_PATH=/usr/local/lib:$DYLD_LIBRARY_PATH
 
 # Windows solution:
 # Add installation directory to PATH or copy DLL next to executable
@@ -388,11 +357,6 @@ sudo usermod -a -G video $USER
 - MSVC 2019+ recommended
 - MinGW and Clang also supported
 - Use Developer Command Prompt for best results
-
-#### macOS
-- Xcode 11+ required
-- Homebrew recommended for dependencies
-- Code signing may be needed for distribution
 
 #### Linux
 - V4L2 headers required (usually in linux-headers)
@@ -424,10 +388,8 @@ See `cmake/dev.cmake.example` for more examples.
 
 ## Related Documentation
 
-- [Build and Install Guide](https://github.com/wysaid/CameraCapture/blob/main/BUILD_AND_INSTALL.md)
 - [CLI Tool Documentation](cli.md)
 - [C Interface Documentation](c-interface.md)
-- [Rust Bindings](rust-bindings.md)
 
 ## Quick Reference Table
 
@@ -441,7 +403,7 @@ See `cmake/dev.cmake.example` for more examples.
 | `CCAP_BUILD_TESTS` | OFF | Unit tests | Development, CI |
 | `CCAP_BUILD_CLI` | OFF | CLI tool | Automation, scripting |
 | `CCAP_BUILD_CLI_STANDALONE` | OFF | Portable CLI | Distribution |
-| `CCAP_ENABLE_VIDEO_WRITER` | ON | Video writing APIs and CLI recording | Windows/macOS recording workflows |
+| `CCAP_ENABLE_VIDEO_WRITER` | ON | Video writing APIs and CLI recording | Windows recording workflows |
 | `CCAP_FORCE_ARM64` | OFF | ARM compilation | ARM devices, M1/M2 |
 
 *Depends on whether ccap is the root project

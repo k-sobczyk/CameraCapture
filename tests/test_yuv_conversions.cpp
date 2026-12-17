@@ -972,7 +972,6 @@ protected:
  * This test suite provides comprehensive coverage through the multi-dimensional framework:
  *
  * 1. Backend Dimension (Non-CPU backends tested against CPU baseline):
- *    - Apple VideoToolbox (macOS/iOS)
  *    - Intel AVX2 (x86_64 with AVX2 support)
  *    - LibYUV (cross-platform fallback)
  *    - Future backends can be easily added

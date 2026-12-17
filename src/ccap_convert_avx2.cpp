@@ -11,7 +11,6 @@
 #include <cstring>
 
 #if ENABLE_AVX2_IMP
-/// On macOS, use Accelerate.framework directly, no separate implementation needed for now
 
 // Add target attribute support for GCC/MinGW
 #if defined(__GNUC__) && !defined(__clang__) && !defined(__INTEL_COMPILER)

@@ -34,7 +34,7 @@ int main(int argc, char** argv) {
 #ifdef __linux__
     fprintf(stderr, "\n[WARNING] Video playback is currently not supported on Linux.\n");
     fprintf(stderr, "This feature may be implemented in a future version.\n");
-    fprintf(stderr, "Currently supported platforms: Windows, macOS\n\n");
+    fprintf(stderr, "Currently supported platforms: Windows\n\n");
     return 0;
 #endif
 

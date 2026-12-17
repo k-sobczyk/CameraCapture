@@ -56,7 +56,7 @@ enum PixelFormatConstants : uint32_t {
 /**
  * @brief Pixel format. When used for setting, it may downgrade to other supported formats.
  *        The actual format should be determined by the pixelFormat of each Frame.
- * @note For Windows, BGR24 is the default format, while BGRA32 is the default format for macOS.
+ * @note BGR24 is the default output format.
  *       The default PixelFormat usually provides support for ZeroCopy.
  *       For better performance, consider using the NV12v or NV12f formats. These two formats are
  *       often referred to as YUV formats and are supported by almost all platforms.
@@ -106,7 +106,7 @@ enum class PixelFormat : uint32_t {
     /// @brief FullRange YUV 4:2:2 packed format (UYVY)
     UYVYf = UYVY | kPixelFormatYUVColorFullRangeBit,
 
-    /// @brief Not commonly used, likely unsupported, may fall back to BGR24 (Windows) or BGRA32 (MacOS)
+    /// @brief Not commonly used, likely unsupported, may fall back to BGR24
     RGB24 = kPixelFormatRGBBit | kPixelFormatRGBColorBit, /// 3 bytes per pixel
 
     /// @brief Always supported on all platforms. Simple to use.
@@ -120,7 +120,6 @@ enum class PixelFormat : uint32_t {
 
     /**
      *  @brief BGRA32 format, 4 bytes per pixel, alpha channel is filled with 0xFF
-     *  @note This format is always supported on MacOS.
      */
     BGRA32 = BGR24 | kPixelFormatRGBAColorBit,
 };
@@ -131,7 +130,6 @@ enum class FrameOrientation {
      *     The first row of data corresponds to the first row of the image.
      *     In other words, the image's (0, 0) point aligns with the data's (0, 0) point.
      *     YUV formats are usually in this format.
-     *     RGB formats are usually in this format on macOS.
      *     This is the most common layout.
      */
     TopToBottom = 0,
@@ -413,15 +411,14 @@ struct CCAP_EXPORT VideoFrame {
      */
     std::shared_ptr<Allocator> allocator;
 
-     /**
-      * @brief Native handle for the frame, used for platform-specific operations.
-      *        This field is optional and may be nullptr if not needed.
-      * @note Currently defined as follows:
-      *     - Windows: When the backend is DirectShow, the actual type of nativeHandle is `IMediaSample*`
-      *     - Windows: When the backend is Media Foundation, the actual type of nativeHandle is `IMFSample*`
-      *     - macOS/iOS: The actual type of nativeHandle is `CMSampleBufferRef`
-      *     - Linux: The actual type is uint32_t, stands for `v4l2_buffer::index`.
-      */
+    /**
+     * @brief Native handle for the frame, used for platform-specific operations.
+     *        This field is optional and may be nullptr if not needed.
+     * @note Currently defined as follows:
+     *     - Windows: When the backend is DirectShow, the actual type of nativeHandle is `IMediaSample*`
+     *     - Windows: When the backend is Media Foundation, the actual type of nativeHandle is `IMFSample*`
+     *     - Linux: The actual type is uint32_t, stands for `v4l2_buffer::index`.
+     */
     void* nativeHandle = nullptr; ///< Native handle for the frame, used for platform-specific operations
 
     /**

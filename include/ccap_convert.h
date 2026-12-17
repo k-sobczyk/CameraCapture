@@ -40,18 +40,6 @@ CCAP_EXPORT bool canUseAVX2(); // Check if AVX2 is enabled, useful for testing
  */
 CCAP_EXPORT bool enableAVX2(bool enable); // Disable AVX2 implementation, useful for testing
 
-/// Check if Apple Accelerate is available. If available, use Apple Accelerate acceleration.
-CCAP_EXPORT bool hasAppleAccelerate();
-/// Check if Apple Accelerate is enabled, useful for testing
-CCAP_EXPORT bool canUseAppleAccelerate();
-/**
- * @brief Enable or disable Apple Accelerate implementation.
- *
- * @param enable true to enable Apple Accelerate, false to disable.
- * @return true if Apple Accelerate is available and enabled, false otherwise.
- */
-CCAP_EXPORT bool enableAppleAccelerate(bool enable);
-
 /// Check if NEON is available. If available, use NEON acceleration.
 CCAP_EXPORT bool hasNEON();
 /// Check if NEON is enabled, useful for testing
@@ -65,16 +53,15 @@ CCAP_EXPORT bool canUseNEON();
 CCAP_EXPORT bool enableNEON(bool enable);
 
 enum class ConvertBackend : uint32_t {
-    AUTO,            ///< Automatically choose the best available backend
-    CPU,             ///< CPU implementation
-    AVX2,            ///< AVX2 implementation
-    AppleAccelerate, ///< Apple Accelerate implementation
-    NEON,            ///< NEON implementation
+    AUTO = 0, ///< Automatically choose the best available backend
+    CPU = 1,  ///< CPU implementation
+    AVX2 = 2, ///< AVX2 implementation
+    // 3 was AppleAccelerate (removed in this fork); value kept reserved so NEON stays 4.
+    NEON = 4, ///< NEON implementation
 };
 
 /**
  * @brief Check the current conversion backend that will be used.
- *  If Apple Accelerate is available and enabled, returns AppleAccelerate.
  *  If AVX2 is available and enabled, returns AVX2.
  *  If NEON is available and enabled, returns NEON.
  *  Otherwise returns CPU.
@@ -89,8 +76,8 @@ CCAP_EXPORT ConvertBackend getConvertBackend();
  * @param backend
  * @return true if the backend was set successfully.
  * @return false if the backend is not supported or the operation failed.
- * Note: When setting ConvertBackend::AVX2, Apple Accelerate will be automatically disabled.
- * Note: When setting ConvertBackend::NEON, Apple Accelerate and AVX2 will be automatically disabled.
+ * Note: When setting ConvertBackend::AVX2, NEON will be automatically disabled.
+ * Note: When setting ConvertBackend::NEON, AVX2 will be automatically disabled.
  */
 CCAP_EXPORT bool setConvertBackend(ConvertBackend backend);
 

@@ -9,7 +9,7 @@ The ccap C interface provides complete camera capture functionality for C langua
 - Device discovery and management
 - Camera configuration and control
 - Synchronous and asynchronous frame capture
-- Video file writing on Windows/macOS (when enabled)
+- Video file writing on Windows (when enabled)
 - Memory management
 
 ## Core Concepts
@@ -138,7 +138,7 @@ bool frame_callback(const CcapVideoFrame* frame, void* userData) {
 ccap_provider_set_new_frame_callback(provider, frame_callback, NULL);
 ```
 
-### 7. Optional: Video Writing (Windows/macOS)
+### 7. Optional: Video Writing (Windows)
 
 When built with `CCAP_ENABLE_VIDEO_WRITER=ON`, the C API can write camera frames to MP4/MOV files.
 
@@ -208,16 +208,6 @@ make
 
 ### Manual Compilation
 
-#### macOS
-
-```bash
-gcc -std=c99 ccap_c_example.c -o ccap_c_example \
-    -I/path/to/ccap/include \
-    -L/path/to/ccap/lib -lccap \
-    -framework Foundation -framework AVFoundation \
-    -framework CoreMedia -framework CoreVideo
-```
-
 #### Windows (MSVC)
 
 ```cmd
@@ -267,7 +257,7 @@ gcc -std=c99 ccap_c_example.c -o ccap_c_example \
 - `ccap_provider_grab()` - Synchronously acquire frame
 - `ccap_provider_set_new_frame_callback()` - Set asynchronous callback
 
-#### Video Writing (Windows/macOS)
+#### Video Writing (Windows)
 - `ccap_video_writer_create()` - Create writer
 - `ccap_video_writer_destroy()` - Destroy writer
 - `ccap_video_writer_open()` - Open output file with writer config
