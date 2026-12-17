@@ -5,22 +5,21 @@
 ## Key Features
 
 - No third-party dependencies - uses only system frameworks
-- Hardware-accelerated format conversion (AVX2, Apple Accelerate, NEON)
-- Cross-platform: Windows, macOS, iOS, Linux
+- Hardware-accelerated format conversion (AVX2, NEON)
+- Cross-platform: Windows, Linux
 - Dual API: Modern C++17 and pure C99
-- Video file playback (Windows & macOS) - play MP4, AVI, MOV, MKV and other formats
-- Video writing/recording (Windows & macOS) via `VideoWriter`, C writer API, and CLI `--record`
+- Video file playback (Windows) - play MP4, AVI, MOV, MKV and other formats
+- Video writing/recording (Windows) via `VideoWriter`, C writer API, and CLI `--record`
 - Command-line tool for scripting, automation, and video processing
-- **Language bindings:** [C Interface](c-interface.md) and [Rust Bindings](rust-bindings.md)
+- **Language bindings:** [C Interface](c-interface.md)
 
 ## Installation
 
 ### Build from Source
 
 ```bash
-git clone https://github.com/wysaid/CameraCapture.git
-cd CameraCapture
-./scripts/build_and_install.sh
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
 ```
 
 ### CMake FetchContent
@@ -35,13 +34,6 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(ccap)
 
 target_link_libraries(your_app PRIVATE ccap::ccap)
-```
-
-### Homebrew (macOS)
-
-```bash
-brew tap wysaid/ccap
-brew install ccap
 ```
 
 ## Basic Usage
@@ -156,7 +148,7 @@ cv::Mat mat = ccap::convertRgbFrameToMat(*frame);
 
 ## Video File Playback
 
-ccap supports playing video files using the same API as camera capture (Windows and macOS only):
+ccap supports playing video files using the same API as camera capture (Windows only):
 
 ```cpp
 #include <ccap.h>
@@ -191,7 +183,7 @@ if (provider.open("/path/to/video.mp4", true)) {
 
 ## Video Writing
 
-ccap supports video writing on Windows and macOS (when built with `CCAP_ENABLE_VIDEO_WRITER=ON`).
+ccap supports video writing on Windows (when built with `CCAP_ENABLE_VIDEO_WRITER=ON`).
 
 ```cpp
 #include <ccap.h>
@@ -266,18 +258,6 @@ cl your_code.c /I"path\to\ccap\include" ^
    /link "path\to\ccap\lib\ccap.lib" ole32.lib oleaut32.lib uuid.lib
 ```
 
-### macOS
-
-Uses AVFoundation for camera access. Requires Xcode 11+ and macOS 10.13+.
-
-```bash
-gcc -std=c99 your_code.c -o your_app \
-    -I/path/to/ccap/include \
-    -L/path/to/ccap/lib -lccap \
-    -framework Foundation -framework AVFoundation \
-    -framework CoreMedia -framework CoreVideo
-```
-
 ### Linux
 
 Uses V4L2 for camera access. Requires GCC 7+ or Clang 6+.
@@ -287,21 +267,4 @@ gcc -std=c99 your_code.c -o your_app \
     -I/path/to/ccap/include \
     -L/path/to/ccap/lib -lccap \
     -lpthread
-```
-
-### iOS
-
-Uses AVFoundation for camera access. Requires Xcode 11+ and iOS 13.0+.
-
-**CocoaPods:**
-
-```ruby
-pod 'ccap'
-```
-
-**Camera Permission** - Add the following to your Info.plist:
-
-```xml
-<key>NSCameraUsageDescription</key>
-<string>This app requires camera access to capture video.</string>
 ```

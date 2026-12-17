@@ -29,7 +29,7 @@
 
 int main(void) {
     fprintf(stderr, "[WARNING] Video writing is not supported on this platform.\n"
-                    "Rebuild with -DCCAP_ENABLE_VIDEO_WRITER=ON (requires Windows or macOS).\n");
+                    "Rebuild with -DCCAP_ENABLE_VIDEO_WRITER=ON (requires Windows).\n");
     return 0;
 }
 

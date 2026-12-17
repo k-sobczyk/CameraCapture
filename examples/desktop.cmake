@@ -78,12 +78,6 @@ foreach(EXAMPLE ${EXAMPLE_SOURCE})
     add_executable(${EXAMPLE_NAME} ${EXAMPLE})
     target_link_libraries(${EXAMPLE_NAME} PRIVATE common_utils)
 
-    if(APPLE)
-        target_link_options(${EXAMPLE_NAME} PRIVATE
-            "-sectcreate" "__TEXT" "__info_plist" "${CMAKE_CURRENT_LIST_DIR}/Info.plist"
-        )
-    endif()
-
     # If NAME contains glfw, link glfw3 and optionally OpenGL
     if(${EXAMPLE_NAME} MATCHES "glfw")
         target_link_libraries(${EXAMPLE_NAME} PRIVATE ${GLFW_TARGET})
@@ -92,10 +86,6 @@ foreach(EXAMPLE ${EXAMPLE_SOURCE})
         # GLAD uses function pointers provided by GLFW (glfwGetProcAddress)
         # No additional libraries needed for dynamic loading
         if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-            if(APPLE)
-                target_link_libraries(${EXAMPLE_NAME} PRIVATE "-framework OpenGL")
-            endif()
-
             target_include_directories(${EXAMPLE_NAME} PUBLIC ${DESKTOP_EXAMPLES_DIR}/glfw/include)
         endif()
 

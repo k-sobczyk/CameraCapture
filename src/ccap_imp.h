@@ -39,13 +39,7 @@ struct FrameProperty {
 
     PixelFormat cameraPixelFormat = PixelFormat::Unknown;
 
-    PixelFormat outputPixelFormat{
-#ifdef __APPLE__
-        PixelFormat::BGRA32 ///< MacOS default
-#else
-        PixelFormat::BGR24 ///< Windows default
-#endif
-    };
+    PixelFormat outputPixelFormat{ PixelFormat::BGR24 };
 
     int width{ 640 };
     int height{ 480 };

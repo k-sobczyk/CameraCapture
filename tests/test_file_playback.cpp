@@ -5,7 +5,7 @@
  * @date 2025-12-28
  *
  * These tests verify video file playback, seeking, and property access.
- * Note: File playback is only available on Windows and macOS platforms.
+ * Note: File playback is only available on Windows.
  *
  * Test videos should be downloaded using scripts/download_test_videos.sh or .ps1
  * Videos are stored in the test-videos/ directory at project root.
@@ -32,7 +32,7 @@ bool isRunningInCI() {
 
 // Helper to check if file playback is supported on this platform
 bool isFilePlaybackSupported() {
-#if defined(__APPLE__) || defined(_WIN32)
+#if defined(_WIN32)
 #ifdef CCAP_ENABLE_FILE_PLAYBACK
     return true;
 #else

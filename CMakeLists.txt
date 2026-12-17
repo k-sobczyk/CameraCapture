@@ -9,7 +9,7 @@ endif ()
 option(CCAP_NO_LOG "Disable logging" OFF)
 option(CCAP_BUILD_SHARED "Build ccap as shared library" OFF)
 option(CCAP_WIN_NO_DEVICE_VERIFY "Skip device verification on Windows (for buggy camera drivers)" OFF)
-option(CCAP_ENABLE_FILE_PLAYBACK "Enable video file playback support (Windows: Media Foundation, macOS: AVFoundation)" ON)
+option(CCAP_ENABLE_FILE_PLAYBACK "Enable video file playback support (Windows only: Media Foundation)" ON)
 
 if (CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     set(CCAP_IS_ROOT_PROJECT ON)
@@ -86,25 +86,17 @@ endif ()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum OS X deployment version")
-
-# Unified ARM64 force compilation option, supports both macOS and Windows
+# ARM64 force compilation option (Windows)
 option(CCAP_FORCE_ARM64 "Force ARM64 architecture compilation" OFF)
 
-if (CCAP_FORCE_ARM64)
-    if (APPLE)
-        set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Build architectures for Mac OS X" FORCE)
-        message(STATUS "ccap: Forcing ARM64 architecture compilation for macOS")
-    elseif (WIN32)
-        set(CMAKE_GENERATOR_PLATFORM "ARM64" CACHE STRING "Generator platform for Windows" FORCE)
-        message(STATUS "ccap: Forcing ARM64 architecture compilation for Windows")
-    endif ()
+if (CCAP_FORCE_ARM64 AND WIN32)
+    set(CMAKE_GENERATOR_PLATFORM "ARM64" CACHE STRING "Generator platform for Windows" FORCE)
+    message(STATUS "ccap: Forcing ARM64 architecture compilation for Windows")
 endif ()
 
 # Detect ARM64 architecture and set corresponding compile flags
 if (CMAKE_SYSTEM_PROCESSOR MATCHES "[Aa][Rr][Mm]64|[Aa][Aa][Rr][Cc]h64" OR
         CMAKE_GENERATOR_PLATFORM MATCHES "[Aa][Rr][Mm]64" OR
-        CMAKE_OSX_ARCHITECTURES MATCHES "[Aa][Rr][Mm]64" OR
         CCAP_FORCE_ARM64)
     message(STATUS "ccap: Building for ARM64 architecture")
     # Windows ARM64 specific settings
@@ -112,15 +104,6 @@ if (CMAKE_SYSTEM_PROCESSOR MATCHES "[Aa][Rr][Mm]64|[Aa][Aa][Rr][Cc]h64" OR
         # MSVC automatically enables NEON on ARM64, add preprocessor definition
         add_compile_definitions(_M_ARM64=1)
         message(STATUS "ccap: NEON support enabled for Windows ARM64")
-    endif ()
-    # macOS ARM64 specific settings
-    if (APPLE)
-        # Ensure a valid deployment target for macOS arm64
-        if (CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS "11.0")
-            set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum OS X deployment version" FORCE)
-            message(STATUS "ccap: Bumping macOS deployment target to 11.0 for ARM64")
-        endif ()
-        message(STATUS "ccap: NEON support enabled for macOS ARM64")
     endif ()
 endif ()
 
@@ -132,33 +115,21 @@ if (NOT CCAP_ENABLE_FILE_PLAYBACK)
     message(STATUS "ccap: Video file playback support disabled")
 endif ()
 
-# Video writer sources (Windows and macOS only)
-option(CCAP_ENABLE_VIDEO_WRITER "Enable video file writing support (Windows/macOS)" ON)
-if (CCAP_ENABLE_VIDEO_WRITER AND (APPLE OR WIN32))
+# Video writer sources (Windows only)
+option(CCAP_ENABLE_VIDEO_WRITER "Enable video file writing support (Windows only)" ON)
+if (CCAP_ENABLE_VIDEO_WRITER AND WIN32)
     # Exclude writer sources from main glob to avoid double-compilation
-    list(FILTER LIB_SOURCE EXCLUDE REGEX ".*ccap_writer_apple.*")
     list(FILTER LIB_SOURCE EXCLUDE REGEX ".*ccap_writer_windows.*")
     list(FILTER LIB_SOURCE EXCLUDE REGEX ".*ccap_writer_c\..*$")
     list(FILTER LIB_SOURCE EXCLUDE REGEX ".*ccap_writer\..*$")
     list(APPEND LIB_SOURCE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ccap_writer.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ccap_writer_c.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ccap_writer_windows.cpp
     )
-    if (APPLE)
-        list(APPEND LIB_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/src/ccap_writer_apple.mm)
-    elseif (WIN32)
-        list(APPEND LIB_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/src/ccap_writer_windows.cpp)
-    endif ()
     message(STATUS "ccap: Video file writing support enabled")
 else ()
     message(STATUS "ccap: Video file writing support disabled (unsupported platform or disabled)")
-endif ()
-
-if (APPLE)
-    file(GLOB LIB_SOURCE_MAC ${CMAKE_CURRENT_SOURCE_DIR}/src/*.mm)
-    list(FILTER LIB_SOURCE_MAC EXCLUDE REGEX ".*ccap_writer_apple.*")
-    message(STATUS "ccap: Using Objective-C++ for macOS: ${LIB_SOURCE_MAC}")
-    list(APPEND LIB_SOURCE ${LIB_SOURCE_MAC})
 endif ()
 
 include(CheckCXXCompilerFlag)
@@ -230,7 +201,7 @@ else ()
     message(STATUS "ccap: Video file playback support disabled")
 endif ()
 
-if (CCAP_ENABLE_VIDEO_WRITER AND (APPLE OR WIN32))
+if (CCAP_ENABLE_VIDEO_WRITER AND WIN32)
     target_compile_definitions(ccap PUBLIC CCAP_ENABLE_VIDEO_WRITER=1)
 endif ()
 
@@ -242,18 +213,7 @@ if (CCAP_BUILD_SHARED)
     endif ()
 endif ()
 
-if (APPLE)
-    target_compile_options(ccap PRIVATE -fobjc-arc)
-    target_link_libraries(ccap PUBLIC
-            "-framework Foundation"
-            "-framework AVFoundation"
-            "-framework CoreVideo"
-            "-framework CoreMedia"
-            "-framework Accelerate")
-
-    # Set pkg-config private libs for macOS
-    set(PKG_CONFIG_LIBS_PRIVATE "Libs.private: -framework Foundation -framework AVFoundation -framework CoreVideo -framework CoreMedia -framework Accelerate")
-elseif (UNIX AND NOT APPLE AND NOT WIN32)
+if (UNIX AND NOT WIN32)
     # Linux – link pthread for std::thread support
     find_package(Threads REQUIRED)
     target_link_libraries(ccap PUBLIC Threads::Threads)
@@ -407,37 +367,4 @@ if (CCAP_INSTALL)
     message(STATUS "  Libraries: ${CMAKE_INSTALL_PREFIX}/${CCAP_INSTALL_LIBDIR}")
     message(STATUS "  Headers: ${CMAKE_INSTALL_PREFIX}/${CCAP_INSTALL_INCLUDEDIR}")
     message(STATUS "  CMake: ${CMAKE_INSTALL_PREFIX}/${CCAP_INSTALL_CMAKEDIR}")
-endif ()
-
-# ############### Rust Bindings ################
-option(CCAP_BUILD_RUST "Build Rust bindings" OFF)
-
-if (CCAP_BUILD_RUST)
-    message(STATUS "ccap: Building Rust bindings")
-    # Find Rust/Cargo
-    find_program(CARGO_CMD cargo)
-    if (NOT CARGO_CMD)
-        message(WARNING "cargo not found - Rust bindings disabled")
-    else ()
-        message(STATUS "ccap: Found cargo: ${CARGO_CMD}")
-        # Add custom target to build Rust bindings
-        add_custom_target(ccap-rust
-                COMMAND ${CARGO_CMD} build --release --no-default-features --features static-link
-                WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bindings/rust
-                COMMENT "Building Rust bindings"
-                DEPENDS ccap
-        )
-        # Add custom target to test Rust bindings
-        add_custom_target(ccap-rust-test
-                COMMAND ${CARGO_CMD} test --no-default-features --features static-link
-                WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bindings/rust
-                COMMENT "Testing Rust bindings"
-                DEPENDS ccap-rust
-        )
-        # Rust bindings are optional, do not add to main build automatically
-        # Users can explicitly build with: cmake --build . --target ccap-rust
-        message(STATUS "ccap: Rust bindings targets added:")
-        message(STATUS "  ccap-rust: Build Rust bindings")
-        message(STATUS "  ccap-rust-test: Test Rust bindings")
-    endif ()
 endif ()

@@ -13,6 +13,7 @@
 #if defined(__linux__) || defined(__linux) || defined(linux) || defined(__gnu_linux__)
 
 #include "ccap_imp.h"
+#include "ccap_v4l2_io.h"
 
 #include <atomic>
 #include <condition_variable>
@@ -41,7 +42,7 @@ namespace ccap {
  */
 class ProviderV4L2 : public ProviderImp {
 public:
-    ProviderV4L2();
+    explicit ProviderV4L2(std::shared_ptr<V4L2Io> io = getV4L2Io());
     ~ProviderV4L2() override;
 
     // ProviderImp interface implementation
@@ -93,6 +94,9 @@ private:
     void releaseAndFreeDriverBuffers();
 
 private:
+    // All access to the kernel goes through this object
+    std::shared_ptr<V4L2Io> m_io;
+
     // Device state
     int m_fd = -1;
     std::string m_devicePath;

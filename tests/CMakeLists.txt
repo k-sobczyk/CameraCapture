@@ -205,10 +205,6 @@ add_executable(
         test_grab_timeout.cpp
 )
 
-if (APPLE AND NOT IOS)
-    target_sources(ccap_convert_test PRIVATE test_apple_permission.mm)
-endif ()
-
 target_link_libraries(
         ccap_convert_test
         ccap_test_utils
@@ -221,6 +217,21 @@ target_include_directories(
         PRIVATE
         ${CMAKE_SOURCE_DIR}/src
 )
+
+# Linux: replace the camera with a fake one, so tests never touch /dev/video*
+set(CCAP_TEST_FAKE_CAMERA OFF)
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(CCAP_TEST_FAKE_CAMERA ON)
+
+    add_library(ccap_fake_v4l2 STATIC fake_v4l2.cpp fake_v4l2.h)
+    target_link_libraries(ccap_fake_v4l2 PUBLIC ccap)
+    target_include_directories(ccap_fake_v4l2 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+
+    target_link_libraries(ccap_convert_test ccap_fake_v4l2)
+
+    add_executable(ccap_v4l2_test test_v4l2_provider.cpp)
+    target_link_libraries(ccap_v4l2_test PRIVATE ccap_fake_v4l2 gmock gtest_main)
+endif ()
 
 # GUID definition verification test (Windows only)
 # This test verifies that locally defined GUIDs match strmiids.lib values
@@ -319,6 +330,19 @@ if (CCAP_BUILD_CLI)
     # Test depends on ccap-cli being built
     add_dependencies(ccap_cli_test ccap-cli)
 
+    if (CCAP_TEST_FAKE_CAMERA)
+        # The same CLI sources and settings as ccap-cli, plus the fake camera
+        get_target_property(CCAP_CLI_SOURCES ccap-cli SOURCES)
+        get_target_property(CCAP_CLI_LIBRARIES ccap-cli LINK_LIBRARIES)
+        add_executable(ccap-cli-fake ${CCAP_CLI_SOURCES} fake_v4l2_autoinstall.cpp)
+        target_compile_definitions(ccap-cli-fake PRIVATE $<TARGET_PROPERTY:ccap-cli,COMPILE_DEFINITIONS>)
+        target_include_directories(ccap-cli-fake PRIVATE $<TARGET_PROPERTY:ccap-cli,INCLUDE_DIRECTORIES>)
+        target_link_libraries(ccap-cli-fake PRIVATE ccap_fake_v4l2 ${CCAP_CLI_LIBRARIES})
+
+        add_dependencies(ccap_cli_test ccap-cli-fake)
+        target_compile_definitions(ccap_cli_test PRIVATE CCAP_TEST_FAKE_CLI_PATH="$<TARGET_FILE:ccap-cli-fake>")
+    endif ()
+
     set_target_properties(ccap_cli_test PROPERTIES
             CXX_STANDARD 17
             CXX_STANDARD_REQUIRED ON
@@ -349,7 +373,7 @@ if (CCAP_BUILD_CLI)
 endif ()
 
 # File playback test executable - tests video file playback functionality
-# Only build if file playback is enabled (Windows/macOS only)
+# Only build if file playback is enabled (Windows only)
 if (CCAP_ENABLE_FILE_PLAYBACK)
     add_executable(
             ccap_file_playback_test
@@ -440,8 +464,8 @@ else ()
 endif ()
 
 # Video writer test executable - tests video file writing functionality
-# Only build on Windows/macOS with video writer enabled
-if (CCAP_ENABLE_VIDEO_WRITER AND (APPLE OR WIN32))
+# Only build on Windows with video writer enabled
+if (CCAP_ENABLE_VIDEO_WRITER AND WIN32)
     add_executable(
             ccap_video_writer_test
             test_video_writer.cpp
@@ -507,6 +531,9 @@ if (NOT CMAKE_CROSSCOMPILING)
         gtest_discover_tests(ccap_example_helper_test DISCOVERY_MODE PRE_TEST)
         gtest_discover_tests(ccap_cli_args_parser_test DISCOVERY_MODE PRE_TEST)
     gtest_discover_tests(ccap_convert_test DISCOVERY_MODE PRE_TEST)
+    if (CCAP_TEST_FAKE_CAMERA)
+        gtest_discover_tests(ccap_v4l2_test DISCOVERY_MODE PRE_TEST)
+    endif ()
     gtest_discover_tests(ccap_performance_test DISCOVERY_MODE PRE_TEST)
     if (WIN32)
         gtest_discover_tests(ccap_guid_test DISCOVERY_MODE PRE_TEST)
@@ -519,7 +546,7 @@ if (NOT CMAKE_CROSSCOMPILING)
         gtest_discover_tests(ccap_file_playback_test DISCOVERY_MODE PRE_TEST)
         gtest_discover_tests(ccap_memory_safety_test DISCOVERY_MODE PRE_TEST)
     endif ()
-    if (CCAP_ENABLE_VIDEO_WRITER AND (APPLE OR WIN32))
+    if (CCAP_ENABLE_VIDEO_WRITER AND WIN32)
         gtest_discover_tests(ccap_video_writer_test DISCOVERY_MODE PRE_TEST)
     endif ()
 else ()

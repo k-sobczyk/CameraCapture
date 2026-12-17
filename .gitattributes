@@ -1,7 +1,7 @@
 # Normalize text files by default, but only force EOL where tooling is sensitive.
 * text=auto
 
-# Shell scripts must stay LF for bash on Linux/macOS/WSL.
+# Shell scripts must stay LF for bash on Linux/WSL.
 *.sh text eol=lf
 *.bash text eol=lf
 *.zsh text eol=lf
@@ -14,3 +14,16 @@ CMakeLists.txt text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
 *.toml text eol=lf
+
+# The quality gates and agent files run on Linux, so they stay LF in every checkout.
+Makefile text eol=lf
+*.rules text eol=lf
+.clang-format text eol=lf
+.clang-tidy text eol=lf
+CMakePresets.json text eol=lf
+AGENTS.md text eol=lf
+CLAUDE.md text eol=lf
+.agents/** text eol=lf
+.claude/** text eol=lf
+.codex/** text eol=lf
+.githooks/** text eol=lf

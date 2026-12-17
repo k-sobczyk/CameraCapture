@@ -22,8 +22,6 @@ static_assert(static_cast<uint32_t>(CCAP_CONVERT_BACKEND_CPU) == static_cast<uin
               "C and C++ ConvertBackend::CPU values must match");
 static_assert(static_cast<uint32_t>(CCAP_CONVERT_BACKEND_AVX2) == static_cast<uint32_t>(ccap::ConvertBackend::AVX2),
               "C and C++ ConvertBackend::AVX2 values must match");
-static_assert(static_cast<uint32_t>(CCAP_CONVERT_BACKEND_APPLE_ACCELERATE) == static_cast<uint32_t>(ccap::ConvertBackend::AppleAccelerate),
-              "C and C++ ConvertBackend::AppleAccelerate values must match");
 static_assert(static_cast<uint32_t>(CCAP_CONVERT_BACKEND_NEON) == static_cast<uint32_t>(ccap::ConvertBackend::NEON),
               "C and C++ ConvertBackend::NEON values must match");
 
@@ -55,18 +53,6 @@ bool ccap_convert_enable_avx2(bool enable) {
     return ccap::enableAVX2(enable);
 }
 
-bool ccap_convert_has_apple_accelerate(void) {
-    return ccap::hasAppleAccelerate();
-}
-
-bool ccap_convert_can_use_apple_accelerate(void) {
-    return ccap::canUseAppleAccelerate();
-}
-
-bool ccap_convert_enable_apple_accelerate(bool enable) {
-    return ccap::enableAppleAccelerate(enable);
-}
-
 bool ccap_convert_has_neon(void) {
     return ccap::hasNEON();
 }
@@ -88,8 +74,6 @@ CcapConvertBackend ccap_convert_get_backend(void) {
         return CCAP_CONVERT_BACKEND_CPU;
     case ccap::ConvertBackend::AVX2:
         return CCAP_CONVERT_BACKEND_AVX2;
-    case ccap::ConvertBackend::AppleAccelerate:
-        return CCAP_CONVERT_BACKEND_APPLE_ACCELERATE;
     case ccap::ConvertBackend::NEON:
         return CCAP_CONVERT_BACKEND_NEON;
     default:
@@ -108,9 +92,6 @@ bool ccap_convert_set_backend(CcapConvertBackend backend) {
         break;
     case CCAP_CONVERT_BACKEND_AVX2:
         cppBackend = ccap::ConvertBackend::AVX2;
-        break;
-    case CCAP_CONVERT_BACKEND_APPLE_ACCELERATE:
-        cppBackend = ccap::ConvertBackend::AppleAccelerate;
         break;
     case CCAP_CONVERT_BACKEND_NEON:
         cppBackend = ccap::ConvertBackend::NEON;

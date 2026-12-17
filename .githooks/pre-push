@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Every gate before a push, the same as CI. Enable with: make githooks
+set -euo pipefail
+exec make check

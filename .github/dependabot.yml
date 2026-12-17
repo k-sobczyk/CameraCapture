@@ -1,0 +1,10 @@
+# Weekly pull requests that update the GitHub Actions used by the workflows.
+# googletest and libyuv (tests/CMakeLists.txt) are pinned by hand: Dependabot does not read CMake.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci

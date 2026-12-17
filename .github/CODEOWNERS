@@ -1,0 +1,18 @@
+# The files that define the gates and the agents' instructions (AGENTS.md rule 4).
+# GitHub asks the owner to review every pull request that touches them. Once the ruleset on main requires
+# code owner review, such a pull request cannot be merged without the owner's approval.
+/AGENTS.md                 @k-sobczyk
+/CLAUDE.md                 @k-sobczyk
+/.agents/                  @k-sobczyk
+/.claude/                  @k-sobczyk
+/.codex/                   @k-sobczyk
+/.githooks/                @k-sobczyk
+/.github/                  @k-sobczyk
+/scripts/gates/            @k-sobczyk
+/scripts/lint_changed.sh   @k-sobczyk
+/Makefile                  @k-sobczyk
+/CMakePresets.json         @k-sobczyk
+/cmake/gates.cmake         @k-sobczyk
+/.clang-format             @k-sobczyk
+/.clang-tidy               @k-sobczyk
+/tests/.clang-tidy         @k-sobczyk

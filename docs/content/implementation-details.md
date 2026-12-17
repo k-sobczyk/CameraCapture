@@ -29,7 +29,7 @@ Understanding ccap's memory management for efficient camera and video file proce
 - Playback speed control
 - Memory footprint analysis
 
-**[Read Full Guide →](video-memory-management.md)** | **[阅读完整指南 →](video-memory-management.zh.md)**
+**[Read Full Guide →](video-memory-management.md)**
 
 ### Quick Example
 
@@ -76,7 +76,7 @@ cmake -B build -DCCAP_BUILD_CLI_STANDALONE=ON
 - Static runtime linking
 - Troubleshooting common issues
 
-**[Read Full Guide →](cmake-options.md)** | **[阅读完整指南 →](cmake-options.zh.md)**
+**[Read Full Guide →](cmake-options.md)**
 
 ### Options Reference
 
@@ -146,7 +146,6 @@ ccap automatically uses platform-specific optimizations:
 | Platform | Technology | Speedup |
 |----------|-----------|---------|
 | x86_64 | AVX2 SIMD | ~10x |
-| macOS | Apple Accelerate | ~8x |
 | ARM64 | NEON SIMD | ~6x |
 
 **Pixel Format Conversion Performance:**
@@ -155,7 +154,6 @@ ccap automatically uses platform-specific optimizations:
 Benchmark: 1920×1080 RGB → NV12
 ├── Baseline (C): 12.5ms
 ├── AVX2 (x86): 1.2ms (10.4x faster)
-├── Accelerate (macOS): 1.5ms (8.3x faster)
 └── NEON (ARM): 2.1ms (6.0x faster)
 ```
 
@@ -186,14 +184,8 @@ Benchmark: 1920×1080 RGB → NV12
    ```
 
 4. **Enable Hardware Acceleration:**
-   Hardware acceleration is enabled by default. To verify:
-   ```bash
-   # Check if AVX2 is available (x86_64)
-   ./scripts/test_arch.sh
-   
-   # Verify NEON usage (ARM64)
-   ./scripts/verify_neon.sh
-   ```
+   Hardware acceleration is enabled by default. To verify, run the AVX2/NEON
+   performance tests: `./scripts/run_tests.sh --avx2` or `--performance`.
 
 ### Benchmarking
 
@@ -233,20 +225,6 @@ Or use the script:
 - OBS Virtual Camera: ✅ Supported through DirectShow; typically not enumerated by the MSMF backend
 - ManyCam: ✅ Supported
 - NDI Virtual Input: ✅ Supported
-
-### macOS / iOS
-
-**AVFoundation Backend:**
-- Modern, efficient API
-- Excellent hardware integration
-- Native format support: NV12, BGRA
-
-**Camera Permissions:**
-```xml
-<!-- Info.plist -->
-<key>NSCameraUsageDescription</key>
-<string>Camera access required for video capture</string>
-```
 
 ### Linux
 
@@ -292,9 +270,6 @@ See `cmake/dev.cmake.example` for more options.
 ### Available Scripts
 
 ```bash
-# Build and install
-./scripts/build_and_install.sh
-
 # Format all source files
 ./scripts/format_all.sh
 
@@ -305,18 +280,6 @@ See `cmake/dev.cmake.example` for more options.
 ./scripts/run_tests.sh functional
 ./scripts/run_tests.sh performance
 ./scripts/run_tests.sh shuffle
-
-# Update version across all files
-./scripts/update_version.sh 1.2.3
-
-# Test architecture-specific optimizations
-./scripts/test_arch.sh       # x86_64 AVX2
-./scripts/verify_neon.sh     # ARM64 NEON
-
-# Cross-compilation
-./scripts/build_arm64.sh     # ARM64 Linux
-./scripts/build_arm64_win.sh # ARM64 Windows
-./scripts/build_macos_universal.sh  # Universal macOS binary
 ```
 
 ---
@@ -350,7 +313,7 @@ See `cmake/dev.cmake.example` for more options.
 - Race condition detection
 - Thread safety validation
 
-**Video Tests** (macOS/Windows only):
+**Video Tests** (Windows only):
 ```bash
 ./scripts/run_tests.sh video
 ```
@@ -362,12 +325,10 @@ See `cmake/dev.cmake.example` for more options.
 
 All tests run automatically on:
 - ✅ Windows (x64, ARM64)
-- ✅ macOS (x64, ARM64 universal)
 - ✅ Linux (x64, ARM64)
 
 GitHub Actions workflows:
 - `.github/workflows/windows-build.yml`
-- `.github/workflows/macos-build.yml`
 - `.github/workflows/linux-build.yml`
 
 ---
@@ -376,14 +337,11 @@ GitHub Actions workflows:
 
 ### Code Guidelines
 
-From `.github/copilot-instructions.md`:
-
 - ✅ Add tests for bug fixes or new features
 - ✅ Run all tests before committing
 - ✅ Use English for commit messages and PRs
 - ✅ `.md` files in `docs/` must be in English
 - ✅ Run `./scripts/format_all.sh` before committing
-- ✅ Use `./scripts/update_version.sh <version>` to update versions
 
 ### Development Workflow
 
@@ -413,7 +371,6 @@ From `.github/copilot-instructions.md`:
 
 - 📖 [Main Documentation](documentation.md)
 - 📖 [CLI Tool Guide](cli.md)
-- 🦀 [Rust Bindings](rust-bindings.md)
 - 🐛 [Report Issues](https://github.com/wysaid/CameraCapture/issues)
 - 💬 [Discussions](https://github.com/wysaid/CameraCapture/discussions)
 - 📧 Email: wysaid@gmail.com
@@ -423,7 +380,6 @@ From `.github/copilot-instructions.md`:
 
 ## Related Resources
 
-- [Build and Install Guide](https://github.com/wysaid/CameraCapture/blob/main/BUILD_AND_INSTALL.md)
 - [Example Programs](https://github.com/wysaid/CameraCapture/tree/main/examples)
 - [GitHub Repository](https://github.com/wysaid/CameraCapture)
 - [Release Notes](https://github.com/wysaid/CameraCapture/releases)

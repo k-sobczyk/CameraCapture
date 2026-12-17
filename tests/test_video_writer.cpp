@@ -159,7 +159,7 @@ void initializeBgrFrame(ccap::VideoFrame& frame, uint8_t* data, int w, int h, in
 
 // Helper to check if video writer is supported on this platform
 bool isVideoWriterSupported() {
-#if (defined(__APPLE__) || defined(_WIN32)) && defined(CCAP_ENABLE_VIDEO_WRITER)
+#if defined(_WIN32) && defined(CCAP_ENABLE_VIDEO_WRITER)
     return true;
 #else
     return false;

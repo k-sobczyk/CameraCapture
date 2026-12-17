@@ -211,7 +211,7 @@ jobs:
           # Run video file playback tests (Release only)
           ./run_tests.sh --video --skip-build
 
-          # Run video writer tests (Release only, macOS/Windows)
+          # Run video writer tests (Release only, Windows)
           ./run_tests.sh --writer --skip-build
         fi
         
@@ -481,7 +481,7 @@ jobs:
           # Run video file playback tests (Release only)
           ./run_tests.sh --video --skip-build
 
-          # Run video writer tests (Release only, macOS/Windows)
+          # Run video writer tests (Release only, Windows)
           ./run_tests.sh --writer --skip-build
         fi
         
@@ -647,7 +647,7 @@ jobs:
           # Run video file playback tests (Release only)
           ./run_tests.sh --video --skip-build
 
-          # Run video writer tests (Release only, macOS/Windows)
+          # Run video writer tests (Release only, Windows)
           ./run_tests.sh --writer --skip-build
         fi
         

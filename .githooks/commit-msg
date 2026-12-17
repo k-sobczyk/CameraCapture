@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Commit message format from AGENTS.md rule 8. Enable with: make githooks
+set -euo pipefail
+
+subject=$(head -n 1 "$1")
+
+# Messages that git writes itself.
+case $subject in
+    "Merge "* | "Revert "* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+
+types='fix|feat|test|refactor|docs|chore|ci|build|perf'
+pattern="^($types)(\([a-z0-9_-]+\))?: [^[:space:]]"
+if ! [[ $subject =~ $pattern ]]; then
+    echo "The first line must look like: fix: release buffers when STREAMON fails (CAM-12)"
+    echo "Types: ${types//|/, }"
+    exit 1
+fi
+
+# On a ticket branch such as fix/CAM-12-buffers, the first line must name that ticket.
+branch=$(git branch --show-current)
+if [[ $branch =~ ^[a-z]+/([A-Z][A-Z0-9]+-[0-9]+) ]]; then
+    key=${BASH_REMATCH[1]}
+    if [[ $subject != *"($key)" ]]; then
+        echo "This branch is for $key, so end the first line with ($key)."
+        exit 1
+    fi
+fi

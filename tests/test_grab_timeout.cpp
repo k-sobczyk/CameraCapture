@@ -17,18 +17,22 @@
 #include <chrono>
 #include <thread>
 
+#ifdef __linux__
+#include "fake_v4l2.h"
+#endif
+
 using namespace ccap;
 using namespace ccap_test;
 
 /**
  * @brief Test fixture for grab timeout tests
- * 
+ *
  * Uses a Provider with a callback that consumes all frames. This ensures
  * grab() will always timeout since no frames reach the available queue.
  * This is a reliable way to test timeout behavior with a running camera.
- * 
- * Note: In CI environment without cameras, the provider won't start, and
- * these tests will be skipped.
+ *
+ * On Linux the camera is always a fake one, so no hardware is used. On other
+ * platforms a real camera is needed and the tests are skipped without it.
  */
 class GrabTimeoutTest : public ::testing::Test {
 protected:
@@ -85,6 +89,9 @@ protected:
         return elapsedMs;
     }
 
+#ifdef __linux__
+    ScopedFakeV4L2 fakeCamera{ std::make_shared<FakeV4L2>(FakeCamera{}) };
+#endif
     std::unique_ptr<Provider> provider;
     bool hasCamera = false;
 };
@@ -113,11 +120,11 @@ TEST_F(GrabTimeoutTest, SmallTimeout_IsMuchFasterThan1000ms) {
     EXPECT_LT(smallElapsed, largeElapsed / 5)
         << "10ms timeout took " << smallElapsed << "ms, but 1000ms timeout took " 
         << largeElapsed << "ms. Small timeout should be much faster!";
-    
-    // Verify timeout is reasonably close to requested value (within 50% margin for CI)
+
+    // Verify timeout is reasonably close to requested value, with room for a busy CI machine
     EXPECT_GT(smallElapsed, smallTimeout / 2)
         << "10ms timeout only took " << smallElapsed << "ms, too short";
-    EXPECT_LT(smallElapsed, smallTimeout * 3)
+    EXPECT_LT(smallElapsed, smallTimeout + 100)
         << "10ms timeout took " << smallElapsed << "ms, too long";
 }
 

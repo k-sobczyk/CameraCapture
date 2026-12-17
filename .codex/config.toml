@@ -1,0 +1,5 @@
+# Codex settings for this repository. They load only after you trust the project.
+# Instructions: AGENTS.md. Skills: .agents/skills. Command rules: rules/gates.rules.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write" # writes only inside the repository, no network

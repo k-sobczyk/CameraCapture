@@ -1,0 +1,47 @@
+name: CodeQL
+
+# Security analysis of the library and the CLI. Results appear under Security > Code scanning and as
+# comments on pull requests. Not a required check yet: read the first results before making it one.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1" # Mondays, so new queries also run on code that did not change
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: CodeQL (C/C++)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: c-cpp
+          build-mode: manual
+          queries: security-extended
+
+      # Our own code only: without the tests, CMake downloads no third-party sources.
+      - name: Build
+        run: |
+          cmake -S . -B build/codeql -DCMAKE_BUILD_TYPE=Debug \
+            -DCCAP_BUILD_TESTS=OFF -DCCAP_BUILD_CLI=ON -DCCAP_BUILD_EXAMPLES=OFF
+          cmake --build build/codeql -j "$(nproc)"
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:c-cpp

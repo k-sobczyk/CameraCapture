@@ -5,7 +5,7 @@
  * @date 2025-05
  *
  * @note Requires CCAP_ENABLE_VIDEO_WRITER to be defined.
- *       Only available on Windows and macOS.
+ *       Only available on Windows.
  */
 
 #ifndef __cplusplus

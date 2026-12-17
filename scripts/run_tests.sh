@@ -18,7 +18,7 @@
 #   ./run_tests.sh --functional       # Run only functional tests (with ASAN)
 #   ./run_tests.sh --performance      # Run only performance tests (without ASAN)
 #   ./run_tests.sh --video            # Run only video file playback tests (Release mode)
-#   ./run_tests.sh --writer           # Run only video writer tests (Release mode, macOS/Windows)
+#   ./run_tests.sh --writer           # Run only video writer tests (Release mode, Windows only)
 #   ./run_tests.sh --avx2             # Run only AVX2 performance tests
 #   ./run_tests.sh --shuffle          # Run only tests with names containing 'shuffle' (case-insensitive) in functional tests
 #   ./run_tests.sh --no-sanitize      # Disable ASAN for all tests
@@ -120,7 +120,7 @@ while [[ $# -gt 0 ]]; do
         shift
         ;;
     --writer)
-        # Video writer tests only (Release mode, macOS/Windows only)
+        # Video writer tests only (Release mode, Windows only)
         RUN_FUNCTIONAL=false
         RUN_PERFORMANCE=false
         RUN_WRITER=true
@@ -161,7 +161,7 @@ while [[ $# -gt 0 ]]; do
         echo "  $0 --functional       # Run only functional tests (Debug mode, with ASAN)"
         echo "  $0 --performance      # Run only performance tests (Release mode, without ASAN)"
         echo "  $0 --video            # Run only video file playback tests (Release mode)"
-        echo "  $0 --writer           # Run only video writer tests (Release mode, macOS/Windows)"
+        echo "  $0 --writer           # Run only video writer tests (Release mode, Windows only)"
         echo "  $0 --avx2             # Run only AVX2 performance tests (Release mode)"
         echo "  $0 --shuffle          # Run only tests whose names contain '*shuffle*' or '*Shuffle*' in functional tests"
         echo "  $0 --skip-build       # Skip build step, run tests only"
@@ -247,7 +247,7 @@ fi
 
 # Function to check if ASAN is supported
 function checkAsanSupport() {
-    # ASAN is well supported on Linux and macOS with GCC/Clang
+    # ASAN is well supported on Linux with GCC/Clang
     # Windows MSVC support is limited and not used here
     if isWindows; then
         return 1 # Disable ASAN on Windows for now
@@ -575,7 +575,7 @@ if [ "$RUN_VIDEO" = true ]; then
     else
         echo -e "${RED}Error: ccap_file_playback_test executable not found at $VIDEO_EXECUTABLE${NC}"
         echo -e "${YELLOW}Note: Video file playback may not be supported on this platform${NC}"
-        echo -e "${YELLOW}      (only available on Windows and macOS with CCAP_ENABLE_FILE_PLAYBACK=ON)${NC}"
+        echo -e "${YELLOW}      (only available on Windows with CCAP_ENABLE_FILE_PLAYBACK=ON)${NC}"
         if [ "$EXIT_WHEN_FAILED" = true ]; then
             echo -e "${RED}❌ Exiting due to --exit-when-failed flag${NC}"
             exit 1
@@ -584,7 +584,7 @@ if [ "$RUN_VIDEO" = true ]; then
     fi
 fi
 
-# Run video writer tests in Release mode (macOS/Windows only)
+# Run video writer tests in Release mode (Windows only)
 WRITER_RESULT=0
 if [ "$RUN_WRITER" = true ]; then
     echo ""
@@ -617,7 +617,7 @@ if [ "$RUN_WRITER" = true ]; then
         fi
     else
         echo -e "${YELLOW}⚠ ccap_video_writer_test executable not found at $WRITER_EXECUTABLE${NC}"
-        echo -e "${YELLOW}  Video writer is only available on Windows and macOS with CCAP_ENABLE_VIDEO_WRITER=ON${NC}"
+        echo -e "${YELLOW}  Video writer is only available on Windows with CCAP_ENABLE_VIDEO_WRITER=ON${NC}"
         # Not a failure on Linux - writer is not supported there
         WRITER_RESULT=0
     fi

@@ -19,12 +19,12 @@ namespace fs = std::filesystem;
 
 // Helper to check if file playback is supported
 bool isFilePlaybackSupported() {
-#if defined(__APPLE__) || defined(_WIN32)
-    #ifdef CCAP_ENABLE_FILE_PLAYBACK
-        return true;
-    #else
-        return false;
-    #endif
+#if defined(_WIN32)
+#ifdef CCAP_ENABLE_FILE_PLAYBACK
+    return true;
+#else
+    return false;
+#endif
 #else
     return false;
 #endif

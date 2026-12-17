@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Fast checks on every commit. Enable with: make githooks
+set -euo pipefail
+
+branch=$(git branch --show-current)
+if [ "$branch" = main ] || [ "$branch" = master ]; then
+    echo "Do not commit to $branch. Create a branch: git switch -c <type>/<KEY>-<short-name>"
+    exit 1
+fi
+
+git diff --cached --check -- . ':!*.md'
+exec bash scripts/lint_changed.sh check-staged
